@@ -1,0 +1,5979 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>棋牌爬塔 · 第一版</title>
+<style>:root{--bg:#0e1116;--panel:#171c24;--panel2:#1e2530;--line:#2a3442;--txt:#e6edf3;--dim:#8b98a8;--gold:#e8c35a;--red:#e05d5d;--blue:#5d8fe0;--green:#5dbb7a;--purple:#9b7fe0;--orange:#e09a4a}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;font-size:14px}
+#app{max-width:1180px;margin:0 auto;padding:10px 14px 24px}
+h1{font-size:42px;margin:70px 0 6px;letter-spacing:6px;color:var(--gold)}
+h2{font-size:22px;margin:10px 0}
+h3{font-size:16px;margin:12px 0 6px}
+.sub{color:var(--dim);margin:0 0 30px}
+.small{color:var(--dim);font-size:12px}
+br{line-height:1.7}
+/* 主菜单 */
+.mainmenu{text-align:center}
+.bigbtn{display:inline-block;min-width:220px;margin:8px;padding:12px 22px;font-size:17px;background:#243044;color:var(--txt);border:1px solid #3a4c66;border-radius:8px;cursor:pointer}
+.bigbtn:hover:not(:disabled){background:#2e3d57;border-color:#5d8fe0}
+.bigbtn:disabled{opacity:.4;cursor:default}
+.smallbtn{margin:4px;padding:5px 12px;font-size:12px;background:#1f2735;color:var(--txt);border:1px solid var(--line);border-radius:6px;cursor:pointer}
+.smallbtn:hover:not(:disabled){border-color:#5d8fe0}
+.smallbtn:disabled,.bigbtn:disabled{opacity:.4;cursor:default}
+/* 顶栏 */
+.topbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-bottom:8px}
+.topbar span{white-space:nowrap}
+.topbar .hp{color:var(--red)}
+.topbar .gold{color:var(--gold)}
+.topbar .bossdebuff{color:#e0a0e0;font-size:12px;white-space:normal}
+.relics{display:flex;flex-wrap:wrap;gap:4px;flex:1}
+.relic{font-size:11px;padding:2px 7px;background:#242c3b;border:1px solid #3a465a;border-radius:10px;cursor:pointer;color:#cfd8e6}
+/* 地图 */
+.map{text-align:center}
+.bossinfo{margin:10px 0;color:var(--dim)}
+.track{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:18px 0}
+.node{width:86px;padding:8px 4px;background:var(--panel);border:1px solid var(--line);border-radius:8px;opacity:.55}
+.node .ico{font-size:22px}
+.node .lbl{font-size:12px}
+.node .num{font-size:10px;color:var(--dim)}
+.node.done{opacity:.35;filter:grayscale(1)}
+.node.cur{opacity:1;border-color:var(--gold);box-shadow:0 0 10px rgba(232,195,90,.3)}
+.node.elite{color:#f0a0a0}
+.node.boss{color:#e8c35a}
+/* 战斗 */
+.board{display:grid;grid-template-columns:repeat(9,1fr);gap:2px;max-width:560px;margin:8px auto;background:#0a0d12;padding:4px;border:1px solid var(--line);border-radius:8px}
+.cell{position:relative;aspect-ratio:1/1;background:#151a22;border:1px solid #202834;border-radius:4px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;overflow:hidden}
+.cell:hover{border-color:#4a5c78}
+.cell.burn{background:#3a1f16;border-color:#a4502a}
+.cell.intentarea{outline:1px solid #b05a5a;background:rgba(176,90,90,.13)}
+.cell.reach{box-shadow:inset 0 0 0 2px var(--gold);background:rgba(232,195,90,.12)}
+.cell.mreach{box-shadow:inset 0 0 0 2px #d0d0ff}
+.cell.selarea{background:rgba(93,143,224,.25);outline:1px solid var(--blue)}
+.cell.playerpos{border-color:#5dbb7a}
+.burnn{position:absolute;top:1px;right:2px;font-size:10px;color:#ff9a5a}
+.pu{font-size:18px;color:#7fd6a0;font-weight:bold}
+.mu{font-size:10px;color:#ffb0b0;position:absolute;top:2px;left:2px}
+.mh{position:absolute;bottom:1px;right:2px;font-size:10px;color:#ff9a9a}
+.minfobox{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:4px 0}
+.mi{font-size:11px;background:#1a2130;border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+.hoverinfo{max-width:560px;margin:4px auto;padding:6px 10px;background:#1a2230;border:1px solid #3a4c66;border-radius:6px;font-size:12px;line-height:1.7}
+.pendingmsg{text-align:center;color:var(--gold);padding:4px;font-weight:bold}
+.floats{text-align:center;color:var(--dim);font-size:11px}
+.fl.dmg{color:#ff7a7a}.fl.block{color:#8ab4ff}.fl.heal{color:#7fd6a0}.fl.burn{color:#ff9a5a}.fl.buff{color:#e8c35a}
+/* 手牌 & 卡牌 */
+.hand{display:flex;flex-wrap:nowrap;gap:6px;justify-content:center;align-items:flex-end;margin:8px 0;min-height:120px;padding-top:16px;overflow:visible}
+.hand .card{position:relative;flex:0 0 auto;transform-origin:bottom center;transition:transform .12s ease}
+.hand .card:hover{transform:translateY(-18px) rotate(0deg) scale(1.06)!important;z-index:50!important;box-shadow:0 0 14px rgba(138,180,255,.45)}
+.card{width:150px;background:var(--panel2);border:1px solid #3a465a;border-radius:8px;padding:6px 7px;cursor:pointer;text-align:left;vertical-align:top;display:inline-block}
+.card:hover{border-color:#8ab4ff}
+.card.attack{border-color:#7a4a4a}
+.card.skill{border-color:#4a6a8a}
+.card.power{border-color:#7a6a3a}
+.card.curse{border-color:#6a3a6a;background:#241a24}
+.card.sel{border-color:var(--gold);box-shadow:0 0 10px rgba(232,195,90,.4)}
+.card.nope{opacity:.45}
+.card.sold{opacity:.25;text-decoration:line-through}
+.card .ctitle{font-size:13px;font-weight:bold;margin-bottom:4px}
+.card .cbody{font-size:11px;line-height:1.5;color:#c8d2e0}
+.card .up{color:#7fd6a0}
+.card .rng{color:var(--dim)}
+.card .curse{color:#d090d0}
+.choices{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0}
+/* 奖励 / 商店 / 事件 */
+.rewardbox,.shopbox,.restbox,.eventbox,.selectbox{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:8px 0;text-align:center}
+.shoprow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0}
+.eventbox{text-align:left}
+.eventbox h2{text-align:left}
+.eventbox .cond{color:var(--dim);font-size:12px}
+.etext{line-height:1.8;color:#d8e0ea;background:#131922;padding:10px 14px;border-radius:8px;border-left:3px solid #41526a}
+.choicebtn{display:block;width:100%;margin:8px 0;padding:9px 12px;text-align:left;background:#202a3a;color:var(--txt);border:1px solid #36465e;border-radius:8px;cursor:pointer;font-size:14px}
+.choicebtn:hover:not(:disabled){border-color:#8ab4ff}
+.result{background:#16241c;border:1px solid #2f5a3a;border-radius:8px;padding:10px 14px;line-height:1.8;margin:10px 0}
+.bonus{color:var(--gold)}
+/* 覆盖层 */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:50;overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:30px 10px}
+.selectbox{max-width:1050px;width:100%}
+/* 升级对比 */
+.compare{display:flex;gap:18px;justify-content:center;align-items:center;margin:12px 0}
+.compare .card{width:220px;font-size:13px}
+.compare .upcard{border-color:#7fd6a0;box-shadow:0 0 12px rgba(127,214,160,.25)}
+.compare .arrow{font-size:28px;color:var(--dim)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>window.DATA = {
+ "cards": [
+  {
+   "id": 1,
+   "name": "挥砍",
+   "type": "attack",
+   "rarity": "starter",
+   "cost": 1,
+   "range": "1×1 单体",
+   "effect": "造成 6 点伤害。",
+   "upgrade": "造成 9 点伤害。"
+  },
+  {
+   "id": 2,
+   "name": "余烬击",
+   "type": "attack",
+   "rarity": "starter",
+   "cost": 1,
+   "range": "1×1 单体",
+   "effect": "造成 5 点伤害；若目标站在燃烧格上，额外造成该格层数伤害。",
+   "upgrade": "造成 8 点伤害；若目标站在燃烧格上，额外造成该格层数伤害，然后该格燃烧 +1 层。"
+  },
+  {
+   "id": 3,
+   "name": "劈斩",
+   "type": "attack",
+   "rarity": "common",
+   "cost": 1,
+   "range": "1×1 单体",
+   "effect": "造成 9 点伤害。",
+   "upgrade": "造成 15 点伤害。"
+  },
+  {
+   "id": 4,
+   "name": "横扫",
+   "type": "attack",
+   "rarity": "common",
+   "cost": 1,
+   "range": "2×2 全体",
+   "effect": "范围内所有敌人受到 6 点伤害。",
+   "upgrade": "受到 8 点伤害。"
+  },
+  {
+   "id": 5,
+   "name": "连刺",
+   "type": "attack",
+   "rarity": "common",
+   "cost": 1,
+   "range": "1×1 单体",
+   "effect": "造成 3 点伤害 2 次。",
+   "upgrade": "造成 4 点伤害 3 次。"
+  },
+  {
+   "id": 6,
+   "name": "火星",
+   "type": "attack",
+   "rarity": "common",
+   "cost": 1,
+   "range": "1×1 单体",
+   "effect": "造成 4 点伤害；在目标格放置 2 层燃烧。",
+   "upgrade": "造成 6 点伤害；在目标格放置 3 层燃烧。"
+  },
+  {
+   "id": 7,
+   "name": "灼热之刃",
+   "type": "attack",
+   "rarity": "common",
+   "cost": 1,
+   "range": "1×1 单体",
+   "effect": "造成 5 点伤害；若目标有易伤，额外 +5。",
+   "upgrade": "造成 7 点伤害；若目标有易伤，额外 +7。"
+  },
+  {
+   "id": 8,
+   "name": "燃爆",
+   "type": "attack",
+   "rarity": "common",
+   "cost": 1,
+   "range": "1×1 单体",
+   "effect": "造成 5 点伤害；若目标站在燃烧格上，引爆该格：额外造成 燃烧层数 点伤害，该格燃烧清零。",
+   "upgrade": "造成 8 点伤害；若目标站在燃烧格上，引爆该格：额外造成燃烧层数的2倍伤害，该格燃烧清零。"
+  },
+  {
+   "id": 9,
+   "name": "跃斩",
+   "type": "attack",
+   "rarity": "common",
+   "cost": 1,
+   "range": "1×1 单体",
+   "effect": "造成 5 点伤害；若本回合已移动过，额外 +3。",
+   "upgrade": "造成 8 点伤害；若本回合已移动过，额外 +5。"
+  },
+  {
+   "id": 10,
+   "name": "飞焰",
+   "type": "attack",
+   "rarity": "common",
+   "cost": 1,
+   "range": "2×2 单体",
+   "effect": "造成 5 点伤害，并弹射 1 次（弹射伤害 3）。",
+   "upgrade": "造成 5 点伤害，并弹射 2 次（每次 4 点）。"
+  },
+  {
+   "id": 11,
+   "name": "烈焰横扫",
+   "type": "attack",
+   "rarity": "uncommon",
+   "cost": 1,
+   "range": "1×3 全体",
+   "effect": "范围内所有敌人受到 9 点伤害。",
+   "upgrade": "受到 12 点伤害。"
+  },
+  {
+   "id": 12,
+   "name": "火焰吐息",
+   "type": "attack",
+   "rarity": "uncommon",
+   "cost": 1,
+   "range": "1×1 单体",
+   "effect": "造成 6 点伤害，并给目标 2 层灼烧。",
+   "upgrade": "造成 8 点伤害，并给目标 3 层灼烧。"
+  },
+  {
+   "id": 13,
+   "name": "爆燃",
+   "type": "attack",
+   "rarity": "uncommon",
+   "cost": 2,
+   "range": "3×3 全体",
+   "effect": "范围内所有敌人受到 6 点伤害。",
+   "upgrade": "受到 9 点伤害。"
+  },
+  {
+   "id": 14,
+   "name": "火刃风暴",
+   "type": "attack",
+   "rarity": "uncommon",
+   "cost": 2,
+   "range": "3×3 全体",
+   "effect": "范围内所有敌人受到 4 点伤害 2 次。",
+   "upgrade": "受到 5 点伤害 2 次。"
+  },
+  {
+   "id": 15,
+   "name": "腾跃斩",
+   "type": "attack",
+   "rarity": "uncommon",
+   "cost": 1,
+   "range": "1×1 单体",
+   "effect": "造成 4 点伤害；本回合额外移动 1 次。",
+   "upgrade": "造成 6 点伤害；本回合额外移动 2 次。"
+  },
+  {
+   "id": 16,
+   "name": "熔化拳",
+   "type": "attack",
+   "rarity": "uncommon",
+   "cost": 1,
+   "range": "1×1 单体",
+   "effect": "造成 11 点伤害；在目标格放置 2 层燃烧。",
+   "upgrade": "造成 14 点伤害；放置 3 层燃烧。"
+  },
+  {
+   "id": 17,
+   "name": "火雨",
+   "type": "attack",
+   "rarity": "uncommon",
+   "cost": 2,
+   "range": "3×3 全体",
+   "effect": "范围内所有敌人受到 5 点伤害；所选格 +2 层燃烧。",
+   "upgrade": "受到 7 点伤害；所选格 +3 层燃烧。"
+  },
+  {
+   "id": 18,
+   "name": "炎步",
+   "type": "attack",
+   "rarity": "uncommon",
+   "cost": 1,
+   "range": "1×1 单体",
+   "effect": "造成 4 点伤害；若本回合已移动过，额外 +4。",
+   "upgrade": "造成 6 点伤害；若本回合已移动过，额外 +7。"
+  },
+  {
+   "id": 19,
+   "name": "弹火",
+   "type": "attack",
+   "rarity": "uncommon",
+   "cost": 1,
+   "range": "2×2 弹射",
+   "effect": "弹射 3 次，每次 3 点伤害。",
+   "upgrade": "弹射 4 次，每次 5 点伤害。"
+  },
+  {
+   "id": 20,
+   "name": "燃尽斩",
+   "type": "attack",
+   "rarity": "uncommon",
+   "cost": 2,
+   "range": "1×1 单体",
+   "effect": "造成 8 点伤害；消耗 1 张手牌，若消耗则额外 +6。",
+   "upgrade": "造成 11 点伤害；消耗 1 张手牌，若消耗则额外 +8。"
+  },
+  {
+   "id": 21,
+   "name": "残影刺",
+   "type": "attack",
+   "rarity": "uncommon",
+   "cost": 1,
+   "range": "1×1 单体",
+   "effect": "造成 6 点伤害；若本回合已移动过，抽 1 张牌。",
+   "upgrade": "造成 9 点伤害；若本回合已移动过，抽 2 张牌。"
+  },
+  {
+   "id": 22,
+   "name": "熔岩爆裂",
+   "type": "attack",
+   "rarity": "uncommon",
+   "cost": 2,
+   "range": "1×1 单体",
+   "effect": "造成 7 点伤害；所选格及其上下左右各放 2 层燃烧。",
+   "upgrade": "造成 10 点伤害；十字各放 3 层燃烧。"
+  },
+  {
+   "id": 23,
+   "name": "灼热连斩",
+   "type": "attack",
+   "rarity": "uncommon",
+   "cost": 1,
+   "range": "1×1 单体",
+   "effect": "造成 3 点伤害 3 次；若目标有易伤，改为 4 次。",
+   "upgrade": "造成 4 点伤害 3 次；若目标有易伤，改为 5 次。"
+  },
+  {
+   "id": 24,
+   "name": "烈焰分身",
+   "type": "attack",
+   "rarity": "uncommon",
+   "cost": 2,
+   "range": "3×3 弹射",
+   "effect": "弹射 4 次，每次 6 点伤害。",
+   "upgrade": "弹射 5 次，每次 7 点伤害。"
+  },
+  {
+   "id": 25,
+   "name": "炎狱斩",
+   "type": "attack",
+   "rarity": "rare",
+   "cost": 2,
+   "range": "3×3 全体",
+   "effect": "范围内所有敌人受到 20 点伤害。",
+   "upgrade": "受到 29 点伤害。"
+  },
+  {
+   "id": 26,
+   "name": "焚天",
+   "type": "attack",
+   "rarity": "rare",
+   "cost": 2,
+   "range": "全场 9×9",
+   "effect": "所有敌人受到 9 点伤害。",
+   "upgrade": "受到 16 点伤害。"
+  },
+  {
+   "id": 27,
+   "name": "凤凰",
+   "type": "attack",
+   "rarity": "rare",
+   "cost": 2,
+   "range": "3×3 全体",
+   "effect": "范围内所有敌人受到 12 点伤害；回复 3 点生命。",
+   "upgrade": "受到 20 点伤害；回复 6 点生命。"
+  },
+  {
+   "id": 28,
+   "name": "末日审判",
+   "type": "attack",
+   "rarity": "rare",
+   "cost": 3,
+   "range": "1×1 单体",
+   "effect": "造成 24 点伤害；目标获得 3 层易伤。",
+   "upgrade": "造成 30 点伤害；目标获得 4 层易伤。"
+  },
+  {
+   "id": 29,
+   "name": "不灭烈焰",
+   "type": "attack",
+   "rarity": "rare",
+   "cost": 1,
+   "range": "3×3 全体",
+   "effect": "造成 10 点伤害；本场战斗每消耗过 1 张牌，额外 +3 伤害。",
+   "upgrade": "造成 15 点伤害；每消耗 1 张牌额外 +5 伤害。"
+  },
+  {
+   "id": 30,
+   "name": "引爆",
+   "type": "attack",
+   "rarity": "rare",
+   "cost": 1,
+   "range": "3×3 全体",
+   "effect": "引爆范围内所有燃烧格：站在其上的敌人受到 燃烧层数 ×2 伤害，然后燃烧清零。",
+   "upgrade": "伤害倍率变为 ×3。"
+  },
+  {
+   "id": 31,
+   "name": "格挡",
+   "type": "skill",
+   "rarity": "starter",
+   "cost": 1,
+   "range": "自身",
+   "effect": "获得 5 点护甲。",
+   "upgrade": "获得 8 点护甲。"
+  },
+  {
+   "id": 32,
+   "name": "引火",
+   "type": "skill",
+   "rarity": "starter",
+   "cost": 1,
+   "range": "1×1 格子",
+   "effect": "在所选格放置 3 层燃烧。",
+   "upgrade": "放置 5 层燃烧。"
+  },
+  {
+   "id": 33,
+   "name": "举盾",
+   "type": "skill",
+   "rarity": "common",
+   "cost": 1,
+   "range": "自身",
+   "effect": "获得 8 点护甲。",
+   "upgrade": "获得 11 点护甲。"
+  },
+  {
+   "id": 34,
+   "name": "焰甲",
+   "type": "skill",
+   "rarity": "common",
+   "cost": 1,
+   "range": "自身",
+   "effect": "获得 4 点覆甲；在你脚下放置 1 层燃烧。",
+   "upgrade": "获得 6 点覆甲；脚下放置 1 层燃烧。"
+  },
+  {
+   "id": 35,
+   "name": "疾步",
+   "type": "skill",
+   "rarity": "common",
+   "cost": 0,
+   "range": "自身",
+   "effect": "本回合额外移动 1 次。",
+   "upgrade": "本回合额外移动 2 次。"
+  },
+  {
+   "id": 36,
+   "name": "焰息",
+   "type": "skill",
+   "rarity": "common",
+   "cost": 1,
+   "range": "自身",
+   "effect": "抽 2 张牌。",
+   "upgrade": "抽 3 张牌。"
+  },
+  {
+   "id": 37,
+   "name": "火种",
+   "type": "skill",
+   "rarity": "common",
+   "cost": 1,
+   "range": "1×1 格子",
+   "effect": "在所选格放置 3 层燃烧，抽 1 张牌。",
+   "upgrade": "放置 5 层燃烧，抽 2 张牌。"
+  },
+  {
+   "id": 38,
+   "name": "引燃",
+   "type": "skill",
+   "rarity": "common",
+   "cost": 1,
+   "range": "1 个已有燃烧的格",
+   "effect": "该格燃烧层数 +3。",
+   "upgrade": "该格燃烧层数 +5。"
+  },
+  {
+   "id": 39,
+   "name": "踏火",
+   "type": "skill",
+   "rarity": "common",
+   "cost": 1,
+   "range": "自身",
+   "effect": "立即移动 1 次（不消耗本回合移动次数）。",
+   "upgrade": "费用变为 0。"
+  },
+  {
+   "id": 40,
+   "name": "护心",
+   "type": "skill",
+   "rarity": "common",
+   "cost": 1,
+   "range": "自身",
+   "effect": "获得 3 点覆甲；抽 1 张牌。",
+   "upgrade": "获得 5 点覆甲；抽 1 张牌。"
+  },
+  {
+   "id": 41,
+   "name": "火墙",
+   "type": "skill",
+   "rarity": "common",
+   "cost": 1,
+   "range": "2×2 格子",
+   "effect": "范围内每格放置 2 层燃烧。",
+   "upgrade": "范围内每格放置 3 层燃烧。"
+  },
+  {
+   "id": 42,
+   "name": "余温",
+   "type": "skill",
+   "rarity": "common",
+   "cost": 1,
+   "range": "自身",
+   "effect": "获得 2 点护甲；若场上存在燃烧格，再获得 2 点护甲。",
+   "upgrade": "获得 3 点护甲；若场上存在燃烧格，再获得全场燃烧总层数的一半（向下取整）× 3 点护甲。"
+  },
+  {
+   "id": 43,
+   "name": "火环",
+   "type": "skill",
+   "rarity": "uncommon",
+   "cost": 1,
+   "range": "3×3 除中心",
+   "effect": "范围内每格放置 2 层燃烧。",
+   "upgrade": "范围内每格放置 3 层燃烧。"
+  },
+  {
+   "id": 44,
+   "name": "火种风暴",
+   "type": "skill",
+   "rarity": "uncommon",
+   "cost": 2,
+   "range": "1×1 格子",
+   "effect": "所选格的燃烧层数翻倍。",
+   "upgrade": "费用变为 1。"
+  },
+  {
+   "id": 45,
+   "name": "大步",
+   "type": "skill",
+   "rarity": "uncommon",
+   "cost": 1,
+   "range": "自身",
+   "effect": "本回合移动方式改为女王走法（1 次）。",
+   "upgrade": "本回合改为女王走法，且额外移动 1 次。"
+  },
+  {
+   "id": 46,
+   "name": "再动",
+   "type": "skill",
+   "rarity": "uncommon",
+   "cost": 1,
+   "range": "自身",
+   "effect": "本回合额外移动 2 次。",
+   "upgrade": "本回合额外移动 3 次。"
+  },
+  {
+   "id": 47,
+   "name": "铁壁",
+   "type": "skill",
+   "rarity": "uncommon",
+   "cost": 2,
+   "range": "自身",
+   "effect": "获得 9 点覆甲。",
+   "upgrade": "获得 13 点覆甲。"
+  },
+  {
+   "id": 48,
+   "name": "燃甲",
+   "type": "skill",
+   "rarity": "uncommon",
+   "cost": 1,
+   "range": "1×1 格子",
+   "effect": "获得 8 点护甲；然后立刻结算所选格的燃烧（站在上面的角色受 燃烧层数 伤害，层数 −1）。",
+   "upgrade": "获得 11 点护甲；其余不变。"
+  },
+  {
+   "id": 49,
+   "name": "聚焰",
+   "type": "skill",
+   "rarity": "uncommon",
+   "cost": 2,
+   "range": "1×1 格子",
+   "effect": "将全场燃烧层数总和集中到所选格（其他格清零）。",
+   "upgrade": "费用变为 1。"
+  },
+  {
+   "id": 50,
+   "name": "火盾",
+   "type": "skill",
+   "rarity": "uncommon",
+   "cost": 1,
+   "range": "自身",
+   "effect": "获得 5 点护甲；本回合你受到的燃烧伤害 -3。",
+   "upgrade": "获得 8 点护甲；本回合受到的燃烧伤害 -5。"
+  },
+  {
+   "id": 51,
+   "name": "火焰护符",
+   "type": "skill",
+   "rarity": "uncommon",
+   "cost": 1,
+   "range": "自身",
+   "effect": "本回合内，你站在燃烧格上时改为获得等同层数的护甲。",
+   "upgrade": "费用变为 0。"
+  },
+  {
+   "id": 52,
+   "name": "回火",
+   "type": "skill",
+   "rarity": "uncommon",
+   "cost": 0,
+   "range": "自身",
+   "effect": "抽 2 张牌，然后消耗 1 张手牌。",
+   "upgrade": "抽 3 张牌，然后消耗 1 张手牌。"
+  },
+  {
+   "id": 53,
+   "name": "冲刺",
+   "type": "skill",
+   "rarity": "uncommon",
+   "cost": 1,
+   "range": "自身",
+   "effect": "立即移动 1 次，然后获得 4 点护甲。",
+   "upgrade": "获得 7 点护甲。"
+  },
+  {
+   "id": 54,
+   "name": "余热",
+   "type": "skill",
+   "rarity": "uncommon",
+   "cost": 1,
+   "range": "自身",
+   "effect": "获得 3 点覆甲；本回合每放置 1 层燃烧，再获得 1 点覆甲。",
+   "upgrade": "每放置 1 层燃烧再获得 2 点覆甲。"
+  },
+  {
+   "id": 55,
+   "name": "引火线",
+   "type": "skill",
+   "rarity": "uncommon",
+   "cost": 1,
+   "range": "1×3 格子",
+   "effect": "范围内每格放置 2 层燃烧。",
+   "upgrade": "范围内每格放置 3 层燃烧。"
+  },
+  {
+   "id": 56,
+   "name": "火之舞",
+   "type": "skill",
+   "rarity": "uncommon",
+   "cost": 1,
+   "range": "自身",
+   "effect": "本回合每移动 1 次，抽 1 张牌。",
+   "upgrade": "费用变为 0。"
+  },
+  {
+   "id": 57,
+   "name": "不灭",
+   "type": "skill",
+   "rarity": "rare",
+   "cost": 2,
+   "range": "自身",
+   "effect": "获得 10 点护甲；本场战斗你免疫燃烧伤害。",
+   "upgrade": "获得 14 点护甲；其余不变。"
+  },
+  {
+   "id": 58,
+   "name": "天火",
+   "type": "skill",
+   "rarity": "rare",
+   "cost": 3,
+   "range": "3×3 格子",
+   "effect": "范围内每格放置 5 层燃烧。",
+   "upgrade": "范围内每格放置 7 层燃烧。"
+  },
+  {
+   "id": 59,
+   "name": "涅槃",
+   "type": "skill",
+   "rarity": "rare",
+   "cost": 1,
+   "range": "自身",
+   "effect": "回复 6 点生命；消耗。",
+   "upgrade": "回复 12 点生命；消耗。"
+  },
+  {
+   "id": 60,
+   "name": "全体护卫",
+   "type": "skill",
+   "rarity": "rare",
+   "cost": 2,
+   "range": "自身",
+   "effect": "获得 8 点护甲；全场所有燃烧格 +1 层。",
+   "upgrade": "获得 10 点护甲；全场所有燃烧格 +2 层。"
+  },
+  {
+   "id": 61,
+   "name": "！？覆甲？！",
+   "type": "power",
+   "rarity": "common",
+   "cost": 1,
+   "range": "自身",
+   "effect": "获得 3 层覆甲（回合开始获得等同层数的护甲）。",
+   "upgrade": "获得 5 层覆甲。"
+  },
+  {
+   "id": 62,
+   "name": "余烬之心",
+   "type": "power",
+   "rarity": "common",
+   "cost": 1,
+   "range": "自身",
+   "effect": "每当你放置燃烧格时，获得 1 点护甲。",
+   "upgrade": "每当你放置燃烧格时，获得 2 点护甲。"
+  },
+  {
+   "id": 63,
+   "name": "火焰专精",
+   "type": "power",
+   "rarity": "uncommon",
+   "cost": 1,
+   "range": "自身",
+   "effect": "你的燃烧格每层伤害 +1（火 X 造成 X+1）。",
+   "upgrade": "费用变为 0。"
+  },
+  {
+   "id": 64,
+   "name": "狂热",
+   "type": "power",
+   "rarity": "uncommon",
+   "cost": 1,
+   "range": "自身",
+   "effect": "每回合打出的第一张攻击牌伤害 +4。",
+   "upgrade": "每回合打出的第一张攻击牌伤害 +6。"
+  },
+  {
+   "id": 65,
+   "name": "耐热",
+   "type": "power",
+   "rarity": "uncommon",
+   "cost": 1,
+   "range": "自身",
+   "effect": "你受到的燃烧伤害减半（向下取整）。",
+   "upgrade": "你免疫燃烧伤害。"
+  },
+  {
+   "id": 66,
+   "name": "扩散",
+   "type": "power",
+   "rarity": "uncommon",
+   "cost": 1,
+   "range": "自身",
+   "effect": "回合结束时，每个燃烧格的上下左右相邻格 +1 层燃烧。",
+   "upgrade": "相邻格 +2 层燃烧。"
+  },
+  {
+   "id": 67,
+   "name": "灵巧",
+   "type": "power",
+   "rarity": "uncommon",
+   "cost": 1,
+   "range": "自身",
+   "effect": "每回合开始额外抽 1 张牌。",
+   "upgrade": "每回合开始额外抽 2 张牌。"
+  },
+  {
+   "id": 68,
+   "name": "余烬行者",
+   "type": "power",
+   "rarity": "uncommon",
+   "cost": 1,
+   "range": "自身",
+   "effect": "每回合结束时，若你本回合移动过，获得 3 点护甲。",
+   "upgrade": "获得 5 点护甲。"
+  },
+  {
+   "id": 69,
+   "name": "燃烧意志",
+   "type": "power",
+   "rarity": "uncommon",
+   "cost": 1,
+   "range": "自身",
+   "effect": "每当你消耗 1 张牌，获得 2 点护甲并抽 1 张牌。",
+   "upgrade": "获得 3 点护甲并抽 1 张牌。"
+  },
+  {
+   "id": 70,
+   "name": "覆甲之心",
+   "type": "power",
+   "rarity": "rare",
+   "cost": 3,
+   "range": "自身",
+   "effect": "回合开始时获得全场燃烧总层数的一半（向下取整）的覆甲。",
+   "upgrade": "费用变为 2。"
+  },
+  {
+   "id": 71,
+   "name": "炎帝",
+   "type": "power",
+   "rarity": "rare",
+   "cost": 2,
+   "range": "自身",
+   "effect": "燃烧格每层伤害 +1，且燃烧层数在回合结束时不再减少。",
+   "upgrade": "每层伤害 +2。"
+  },
+  {
+   "id": 72,
+   "name": "不灭之火",
+   "type": "power",
+   "rarity": "rare",
+   "cost": 2,
+   "range": "自身",
+   "effect": "回合结束时，所有燃烧格 +1 层。",
+   "upgrade": "费用变为 1。"
+  },
+  {
+   "id": 73,
+   "name": "熔炉",
+   "type": "power",
+   "rarity": "rare",
+   "cost": 2,
+   "range": "自身",
+   "effect": "每当你打出 1 张牌，在随机空格放置 1 层燃烧。",
+   "upgrade": "费用变为 1。"
+  },
+  {
+   "id": 74,
+   "name": "堡垒",
+   "type": "power",
+   "rarity": "rare",
+   "cost": 3,
+   "range": "自身",
+   "effect": "护甲不再在回合开始时清空。",
+   "upgrade": "费用变为 2。"
+  },
+  {
+   "id": 75,
+   "name": "无限步",
+   "type": "power",
+   "rarity": "rare",
+   "cost": 2,
+   "range": "自身",
+   "effect": "每回合移动次数上限 +1。",
+   "upgrade": "费用变为 1。"
+  },
+  {
+   "id": 76,
+   "name": "削弱打击",
+   "type": "attack",
+   "rarity": "common",
+   "cost": 1,
+   "range": "1×1 单体",
+   "effect": "造成 5 点伤害；给予目标 2 层虚弱。",
+   "upgrade": "造成 8 点伤害；给予目标 3 层虚弱。"
+  },
+  {
+   "id": 77,
+   "name": "压制",
+   "type": "attack",
+   "rarity": "uncommon",
+   "cost": 1,
+   "range": "1×2 全体",
+   "effect": "造成 5 点伤害；给予范围内敌人 2 层虚弱。",
+   "upgrade": "造成 7 点伤害；给予 2 层虚弱。"
+  },
+  {
+   "id": 78,
+   "name": "破势",
+   "type": "attack",
+   "rarity": "uncommon",
+   "cost": 2,
+   "range": "1×1 单体",
+   "effect": "造成 4 点伤害 2 次；若目标有虚弱，额外造成 5 点伤害。",
+   "upgrade": "造成 5 点伤害 2 次；若目标有虚弱，额外造成 7 点伤害。"
+  },
+  {
+   "id": 79,
+   "name": "虚张声势",
+   "type": "skill",
+   "rarity": "common",
+   "cost": 1,
+   "range": "1×1 单体",
+   "effect": "给予目标 2 层虚弱；抽 1 张牌。",
+   "upgrade": "给予目标 3 层虚弱；抽 1 张牌。"
+  },
+  {
+   "id": 80,
+   "name": "胆寒",
+   "type": "skill",
+   "rarity": "uncommon",
+   "cost": 1,
+   "range": "2×2 全体",
+   "effect": "给予范围内所有敌人 2 层虚弱。",
+   "upgrade": "给予范围内所有敌人 3 层虚弱。"
+  },
+  {
+   "id": 81,
+   "name": "重燃",
+   "type": "skill",
+   "rarity": "common",
+   "cost": 0,
+   "range": "自身",
+   "effect": "获得 1 点能量；消耗。",
+   "upgrade": "获得 2 点能量；消耗。"
+  },
+  {
+   "id": 82,
+   "name": "蓄势",
+   "type": "skill",
+   "rarity": "uncommon",
+   "cost": 1,
+   "range": "自身",
+   "effect": "获得 2 点能量；抽 1 张牌。",
+   "upgrade": "获得 2 点能量；抽 2 张牌。"
+  },
+  {
+   "id": 83,
+   "name": "逆火",
+   "type": "skill",
+   "rarity": "rare",
+   "cost": 0,
+   "range": "自身",
+   "effect": "获得 2 点能量；失去 3 点生命。",
+   "upgrade": "获得 3 点能量；失去 3 点生命。"
+  }
+ ],
+ "relics": [
+  {
+   "id": "R01",
+   "name": "炎棋徽章",
+   "tier": "starter",
+   "effect": "战斗开始时，随机 1 个敌人所在格 +2 层燃烧。",
+   "excl": true
+  },
+  {
+   "id": "R02",
+   "name": "预留",
+   "tier": "starter",
+   "effect": "角色二初始遗物（待定）。",
+   "excl": false
+  },
+  {
+   "id": "R03",
+   "name": "预留",
+   "tier": "starter",
+   "effect": "角色三初始遗物（待定）。",
+   "excl": false
+  },
+  {
+   "id": "R04",
+   "name": "预留",
+   "tier": "starter",
+   "effect": "角色四初始遗物（待定）。",
+   "excl": false
+  },
+  {
+   "id": "R05",
+   "name": "磨刀石",
+   "tier": "common",
+   "effect": "每回合第一张攻击牌伤害 +2。",
+   "excl": false
+  },
+  {
+   "id": "R06",
+   "name": "铁拳套",
+   "tier": "common",
+   "effect": "每场战斗开始时获得 1 点力量。",
+   "excl": false
+  },
+  {
+   "id": "R07",
+   "name": "铜铃",
+   "tier": "common",
+   "effect": "每场战斗第一回合多抽 1 张牌。",
+   "excl": false
+  },
+  {
+   "id": "R08",
+   "name": "木炭",
+   "tier": "common",
+   "effect": "你每次放置燃烧格时，该格额外 +1 层（每张牌限一次）。",
+   "excl": true
+  },
+  {
+   "id": "R09",
+   "name": "拳套绷带",
+   "tier": "common",
+   "effect": "每回合第一次打出攻击牌时，获得 1 点护甲。",
+   "excl": false
+  },
+  {
+   "id": "R10",
+   "name": "折叠棋盘",
+   "tier": "common",
+   "effect": "每回合第 1 次移动后抽 1 张牌。",
+   "excl": false
+  },
+  {
+   "id": "R11",
+   "name": "骑士徽章",
+   "tier": "common",
+   "effect": "每回合第 1 次移动后获得 2 点护甲。",
+   "excl": false
+  },
+  {
+   "id": "R12",
+   "name": "沙袋",
+   "tier": "common",
+   "effect": "战斗开始时获得 3 点护甲。",
+   "excl": false
+  },
+  {
+   "id": "R13",
+   "name": "旧棋谱",
+   "tier": "common",
+   "effect": "每回合开始时，若手牌中攻击牌多于技能牌，抽 1 张牌。",
+   "excl": false
+  },
+  {
+   "id": "R14",
+   "name": "小火焰瓶",
+   "tier": "common",
+   "effect": "每场战斗第一回合获得 1 点能量。",
+   "excl": false
+  },
+  {
+   "id": "R15",
+   "name": "皮斗篷",
+   "tier": "common",
+   "effect": "每场战斗第一次受到的伤害 -1。",
+   "excl": false
+  },
+  {
+   "id": "R16",
+   "name": "短匕",
+   "tier": "common",
+   "effect": "每场战斗第一张攻击牌命中后，抽 1 张牌。",
+   "excl": false
+  },
+  {
+   "id": "R17",
+   "name": "皮护腕",
+   "tier": "common",
+   "effect": "每回合第一次获得护甲时，额外获得 1 点护甲。",
+   "excl": false
+  },
+  {
+   "id": "R18",
+   "name": "铁扣带",
+   "tier": "common",
+   "effect": "最大生命 +5。",
+   "excl": false
+  },
+  {
+   "id": "R19",
+   "name": "破盾锤",
+   "tier": "common",
+   "effect": "每回合第一张攻击牌命中时，给予目标 1 层易伤。",
+   "excl": false
+  },
+  {
+   "id": "R20",
+   "name": "哨子",
+   "tier": "common",
+   "effect": "每场战斗第一回合，给予随机 1 个敌人 1 层虚弱。",
+   "excl": false
+  },
+  {
+   "id": "R21",
+   "name": "护腕",
+   "tier": "common",
+   "effect": "你从牌获得护甲时，额外 +1 点护甲。",
+   "excl": false
+  },
+  {
+   "id": "R22",
+   "name": "绷带",
+   "tier": "common",
+   "effect": "每场战斗开始时，回复 2 点生命。",
+   "excl": false
+  },
+  {
+   "id": "R23",
+   "name": "燃烧纸",
+   "tier": "common",
+   "effect": "每回合打出的第一张技能牌使你获得 1 点护甲。",
+   "excl": false
+  },
+  {
+   "id": "R24",
+   "name": "战术笔记",
+   "tier": "common",
+   "effect": "战斗开始时，将 1 张「格挡」加入手牌。",
+   "excl": false
+  },
+  {
+   "id": "R25",
+   "name": "铁皮水壶",
+   "tier": "common",
+   "effect": "每场战斗结束时回复 3 点生命。",
+   "excl": false
+  },
+  {
+   "id": "R26",
+   "name": "绷带卷",
+   "tier": "common",
+   "effect": "每回合第一次受到的伤害 -1。",
+   "excl": false
+  },
+  {
+   "id": "R27",
+   "name": "小钱袋",
+   "tier": "common",
+   "effect": "每场战斗结束后获得 8 金币。",
+   "excl": false
+  },
+  {
+   "id": "R28",
+   "name": "商贩的算盘",
+   "tier": "common",
+   "effect": "商店里所有商品价格 -10%。",
+   "excl": false
+  },
+  {
+   "id": "R29",
+   "name": "草鞋",
+   "tier": "common",
+   "effect": "每场战斗第 1 次移动后获得 1 点能量。",
+   "excl": false
+  },
+  {
+   "id": "R30",
+   "name": "破旧剑鞘",
+   "tier": "common",
+   "effect": "每场战斗第一张攻击牌费用 -1。",
+   "excl": false
+  },
+  {
+   "id": "R31",
+   "name": "小陶罐",
+   "tier": "common",
+   "effect": "每场战斗开始时获得 1 层覆甲。",
+   "excl": false
+  },
+  {
+   "id": "R32",
+   "name": "护心镜",
+   "tier": "common",
+   "effect": "每场战斗第一次受到伤害时，该伤害 -2。",
+   "excl": false
+  },
+  {
+   "id": "R33",
+   "name": "阴燃的旗帜",
+   "tier": "common",
+   "effect": "战斗开始时，所有敌人获得 1 层虚弱。",
+   "excl": false
+  },
+  {
+   "id": "R34",
+   "name": "残破的棋子",
+   "tier": "common",
+   "effect": "回合结束时，若你本回合未使用过攻击牌，获得 3 点护甲。",
+   "excl": false
+  },
+  {
+   "id": "R35",
+   "name": "草药包",
+   "tier": "uncommon",
+   "effect": "每场战斗结束时回复 6 点生命。",
+   "excl": false
+  },
+  {
+   "id": "R36",
+   "name": "静心铃",
+   "tier": "uncommon",
+   "effect": "每回合开始时，若你上一回合未受到伤害，抽 1 张牌。",
+   "excl": false
+  },
+  {
+   "id": "R37",
+   "name": "战旗",
+   "tier": "uncommon",
+   "effect": "战斗开始时，所有敌人获得 1 层易伤。",
+   "excl": false
+  },
+  {
+   "id": "R38",
+   "name": "铁砧",
+   "tier": "uncommon",
+   "effect": "每场战斗第一张攻击牌伤害 +3。",
+   "excl": false
+  },
+  {
+   "id": "R39",
+   "name": "残局棋盘",
+   "tier": "uncommon",
+   "effect": "回合开始时，若你位于棋盘边缘格，抽 1 张牌。",
+   "excl": false
+  },
+  {
+   "id": "R40",
+   "name": "双生棋子",
+   "tier": "uncommon",
+   "effect": "每场战斗第一次移动后，本回合额外移动 1 次。",
+   "excl": false
+  },
+  {
+   "id": "R41",
+   "name": "铁靴",
+   "tier": "uncommon",
+   "effect": "战斗开始时获得 5 点护甲。",
+   "excl": false
+  },
+  {
+   "id": "R42",
+   "name": "铸铁护板",
+   "tier": "uncommon",
+   "effect": "最大生命 +10。",
+   "excl": false
+  },
+  {
+   "id": "R43",
+   "name": "火漆印章",
+   "tier": "uncommon",
+   "effect": "每回合第一次给予敌人易伤/虚弱/灼烧时，额外 +1 层。",
+   "excl": false
+  },
+  {
+   "id": "R44",
+   "name": "决斗徽章",
+   "tier": "uncommon",
+   "effect": "你对有易伤的敌人伤害 +2。",
+   "excl": false
+  },
+  {
+   "id": "R45",
+   "name": "回火刀刃",
+   "tier": "uncommon",
+   "effect": "每回合第一张攻击牌命中后，抽 1 张牌。",
+   "excl": false
+  },
+  {
+   "id": "R46",
+   "name": "旅行者的水袋",
+   "tier": "uncommon",
+   "effect": "火堆休息时额外回复 8 点生命。",
+   "excl": false
+  },
+  {
+   "id": "R47",
+   "name": "预备号令",
+   "tier": "uncommon",
+   "effect": "战斗开始时，抽 1 张牌并获得 1 点护甲。",
+   "excl": false
+  },
+  {
+   "id": "R48",
+   "name": "蒸汽阀",
+   "tier": "uncommon",
+   "effect": "每回合第一次打出 0 费牌时，抽 1 张牌。",
+   "excl": false
+  },
+  {
+   "id": "R49",
+   "name": "铁护心镜",
+   "tier": "uncommon",
+   "effect": "每回合第一次受到未被护甲挡下的伤害时，该伤害 -2。",
+   "excl": false
+  },
+  {
+   "id": "R50",
+   "name": "盾牌徽记",
+   "tier": "uncommon",
+   "effect": "回合开始时，若你拥有 5 点以上护甲（护甲清零前结算），抽 1 张牌。",
+   "excl": false
+  },
+  {
+   "id": "R51",
+   "name": "余烬号角",
+   "tier": "uncommon",
+   "effect": "战斗开始时，获得 3 层覆甲。",
+   "excl": false
+  },
+  {
+   "id": "R52",
+   "name": "铁腕",
+   "tier": "uncommon",
+   "effect": "每回合第一次打出攻击牌后，本回合下一张技能牌费用 -1。",
+   "excl": false
+  },
+  {
+   "id": "R53",
+   "name": "棋子收纳盒",
+   "tier": "uncommon",
+   "effect": "每场战斗第一回合，额外抽 2 张牌。",
+   "excl": false
+  },
+  {
+   "id": "R54",
+   "name": "铁锤",
+   "tier": "uncommon",
+   "effect": "你给予敌人的易伤层数额外 +1。",
+   "excl": false
+  },
+  {
+   "id": "R55",
+   "name": "应急烟幕",
+   "tier": "uncommon",
+   "effect": "战斗开始时，所有敌人获得 2 层虚弱。",
+   "excl": false
+  },
+  {
+   "id": "R56",
+   "name": "坚不可摧",
+   "tier": "uncommon",
+   "effect": "每回合第一次获得护甲时，额外获得 2 点护甲。",
+   "excl": false
+  },
+  {
+   "id": "R57",
+   "name": "号角",
+   "tier": "uncommon",
+   "effect": "每回合第一次移动后，给予随机 1 个敌人 1 层虚弱。",
+   "excl": false
+  },
+  {
+   "id": "R58",
+   "name": "铁手套",
+   "tier": "uncommon",
+   "effect": "每回合第一次打出攻击牌时，获得 1 点力量（直到回合结束）。",
+   "excl": false
+  },
+  {
+   "id": "R59",
+   "name": "战鼓",
+   "tier": "uncommon",
+   "effect": "战斗开始时，随机 2 个敌人获得 1 层虚弱。",
+   "excl": false
+  },
+  {
+   "id": "R60",
+   "name": "链锤",
+   "tier": "uncommon",
+   "effect": "战斗开始时，给予随机 1 个敌人 1 层易伤。",
+   "excl": false
+  },
+  {
+   "id": "R61",
+   "name": "苦行鞋",
+   "tier": "uncommon",
+   "effect": "每回合第 1 次移动后，回复 1 点生命。",
+   "excl": false
+  },
+  {
+   "id": "R62",
+   "name": "斗篷扣",
+   "tier": "uncommon",
+   "effect": "每回合第一次获得护甲时，抽 1 张牌。",
+   "excl": false
+  },
+  {
+   "id": "R63",
+   "name": "残烛",
+   "tier": "uncommon",
+   "effect": "战斗开始时，若你的生命低于 50%，抽 2 张牌。",
+   "excl": false
+  },
+  {
+   "id": "R64",
+   "name": "腰带",
+   "tier": "uncommon",
+   "effect": "每回合第一次受到伤害后，获得 2 点护甲。",
+   "excl": false
+  },
+  {
+   "id": "R65",
+   "name": "永燃之心",
+   "tier": "rare",
+   "effect": "你的燃烧格在回合结束结算后不再自然衰减（层数不减少）。",
+   "excl": true
+  },
+  {
+   "id": "R66",
+   "name": "炎之棋圣",
+   "tier": "rare",
+   "effect": "你的燃烧格每层伤害 +1。",
+   "excl": true
+  },
+  {
+   "id": "R67",
+   "name": "守护符文",
+   "tier": "rare",
+   "effect": "回合开始时，若你上一回合结束时拥有护甲，获得 2 点护甲。",
+   "excl": false
+  },
+  {
+   "id": "R68",
+   "name": "女王之步",
+   "tier": "rare",
+   "effect": "每回合额外移动 1 次，且走法改为女王走法。",
+   "excl": false
+  },
+  {
+   "id": "R69",
+   "name": "决斗面具",
+   "tier": "rare",
+   "effect": "回合开始时，随机 1 个敌人获得 1 层易伤。",
+   "excl": false
+  },
+  {
+   "id": "R70",
+   "name": "移动堡垒",
+   "tier": "rare",
+   "effect": "每回合第一次移动后，获得 4 点护甲。",
+   "excl": false
+  },
+  {
+   "id": "R71",
+   "name": "灰烬斗篷",
+   "tier": "rare",
+   "effect": "每回合第一次受到的伤害 -3。",
+   "excl": false
+  },
+  {
+   "id": "R72",
+   "name": "力量徽记",
+   "tier": "rare",
+   "effect": "战斗开始时获得 2 点力量。",
+   "excl": false
+  },
+  {
+   "id": "R73",
+   "name": "火神的凝视",
+   "tier": "rare",
+   "effect": "战斗开始时，所有敌人获得 2 层易伤。",
+   "excl": false
+  },
+  {
+   "id": "R74",
+   "name": "星盘",
+   "tier": "rare",
+   "effect": "回合开始时，抽 1 张牌并获得 1 点护甲。",
+   "excl": false
+  },
+  {
+   "id": "R75",
+   "name": "铁壁",
+   "tier": "rare",
+   "effect": "回合开始时获得 4 点护甲。",
+   "excl": false
+  },
+  {
+   "id": "R76",
+   "name": "落子成盾",
+   "tier": "rare",
+   "effect": "每回合第一次移动后，获得 3 点护甲并抽 1 张牌。",
+   "excl": false
+  },
+  {
+   "id": "R77",
+   "name": "大法师的笔记",
+   "tier": "rare",
+   "effect": "每场战斗第一次打出 3 费牌时，返还其费用并抽 2 张牌。",
+   "excl": false
+  },
+  {
+   "id": "R78",
+   "name": "重锤",
+   "tier": "rare",
+   "effect": "你的攻击牌对有易伤的敌人额外造成 3 点伤害。",
+   "excl": false
+  },
+  {
+   "id": "R79",
+   "name": "鹰徽",
+   "tier": "rare",
+   "effect": "回合开始时，若你上一回合未移动过，获得 1 点能量。",
+   "excl": false
+  },
+  {
+   "id": "R80",
+   "name": "圣火",
+   "tier": "rare",
+   "effect": "你的燃烧格在回合结束时结算两次。",
+   "excl": true
+  },
+  {
+   "id": "R81",
+   "name": "死神之镰",
+   "tier": "rare",
+   "effect": "每场战斗第一次击杀敌人时，回复 5 点生命并抽 2 张牌。",
+   "excl": false
+  },
+  {
+   "id": "R82",
+   "name": "铁壁巨盾",
+   "tier": "rare",
+   "effect": "战斗开始时获得 8 点护甲和 2 层覆甲。",
+   "excl": false
+  },
+  {
+   "id": "R83",
+   "name": "棋子共鸣",
+   "tier": "rare",
+   "effect": "每回合第一次移动后，本回合下一张牌费用 -1。",
+   "excl": false
+  },
+  {
+   "id": "R84",
+   "name": "心火",
+   "tier": "rare",
+   "effect": "每回合第一次打出技能牌时，抽 2 张牌。",
+   "excl": false
+  },
+  {
+   "id": "R85",
+   "name": "专注",
+   "tier": "rare",
+   "effect": "每当你打出 1 张牌，若该牌为攻击牌，获得 1 点护甲。",
+   "excl": false
+  },
+  {
+   "id": "R86",
+   "name": "轻盈之靴",
+   "tier": "rare",
+   "effect": "你每次移动后，抽 1 张牌（每回合限一次）。",
+   "excl": false
+  },
+  {
+   "id": "R87",
+   "name": "回复戒指",
+   "tier": "rare",
+   "effect": "每回合第一次受到伤害后，回复 2 点生命。",
+   "excl": false
+  },
+  {
+   "id": "R88",
+   "name": "战鼓槌",
+   "tier": "rare",
+   "effect": "每回合第一次打出攻击牌命中时，给予目标 1 层虚弱。",
+   "excl": false
+  },
+  {
+   "id": "R89",
+   "name": "号令",
+   "tier": "rare",
+   "effect": "回合开始时，给予随机 1 个敌人 2 层虚弱。",
+   "excl": false
+  },
+  {
+   "id": "R90",
+   "name": "狂火",
+   "tier": "rare",
+   "effect": "每回合第一次打出攻击牌后，本回合下一张攻击牌费用 -1。",
+   "excl": false
+  },
+  {
+   "id": "R91",
+   "name": "神之棋局",
+   "tier": "rare",
+   "effect": "每回合开始时，额外抽 1 张牌。",
+   "excl": false
+  },
+  {
+   "id": "R92",
+   "name": "不死的余烬",
+   "tier": "rare",
+   "effect": "每场战斗第一次生命降到 0 或以下时，改为 1 点生命并获得 10 点护甲。",
+   "excl": false
+  },
+  {
+   "id": "R93",
+   "name": "王者之冠",
+   "tier": "boss",
+   "effect": "回合开始时获得 1 点能量。",
+   "excl": false
+  },
+  {
+   "id": "R94",
+   "name": "黑火王座",
+   "tier": "boss",
+   "effect": "回合结束时所有燃烧格 +2 层；你不会受到燃烧格伤害。",
+   "excl": true
+  },
+  {
+   "id": "R95",
+   "name": "巨人之力",
+   "tier": "boss",
+   "effect": "最大生命 +12；战斗开始时获得 1 点力量。",
+   "excl": false
+  },
+  {
+   "id": "R96",
+   "name": "斗魂",
+   "tier": "boss",
+   "effect": "每回合第一张攻击牌伤害 +3。",
+   "excl": false
+  },
+  {
+   "id": "R97",
+   "name": "飞升之翼",
+   "tier": "boss",
+   "effect": "每回合额外移动 1 次；最大生命 -10。",
+   "excl": false
+  },
+  {
+   "id": "R98",
+   "name": "熔炉之王",
+   "tier": "boss",
+   "effect": "每当你打出 1 张牌，随机 1 个空格 +1 层燃烧；燃烧格每层伤害 +1。",
+   "excl": true
+  },
+  {
+   "id": "R99",
+   "name": "铁血王冠",
+   "tier": "boss",
+   "effect": "每回合第一次获得护甲时，给予随机 1 个敌人 1 层虚弱。",
+   "excl": false
+  },
+  {
+   "id": "R100",
+   "name": "炎狱契约",
+   "tier": "boss",
+   "effect": "每回合第一次打出攻击牌时，失去 2 点生命并获得 1 点能量。",
+   "excl": false
+  },
+  {
+   "id": "R101",
+   "name": "灰烬赌注",
+   "tier": "boss",
+   "effect": "每回合第一次击败敌人时，抽 2 张牌并获得 2 点护甲。",
+   "excl": false
+  },
+  {
+   "id": "R102",
+   "name": "兵卒的逆袭",
+   "tier": "boss",
+   "effect": "每回合第一次移动后，获得 1 点能量。",
+   "excl": false
+  },
+  {
+   "id": "R103",
+   "name": "棋盘主人的号令",
+   "tier": "boss",
+   "effect": "战斗开始时，所有敌人获得 1 层虚弱和 1 层易伤。",
+   "excl": false
+  },
+  {
+   "id": "R104",
+   "name": "不死鸟之羽",
+   "tier": "boss",
+   "effect": "每局第一次死亡时，回复 25% 最大生命并继续战斗（每局一次）。",
+   "excl": false
+  },
+  {
+   "id": "R105",
+   "name": "壁垒",
+   "tier": "boss",
+   "effect": "回合开始时获得 6 点护甲。",
+   "excl": false
+  },
+  {
+   "id": "R106",
+   "name": "重压",
+   "tier": "boss",
+   "effect": "回合结束时，对所有敌人造成 3 点伤害。",
+   "excl": false
+  },
+  {
+   "id": "R107",
+   "name": "灰烬圣杯",
+   "tier": "boss",
+   "effect": "每场战斗结束时，回复 10 点生命并获得 15 金币。",
+   "excl": false
+  },
+  {
+   "id": "R108",
+   "name": "狂徒的棋盒",
+   "tier": "boss",
+   "effect": "手牌上限 +1；每回合开始时多抽 1 张牌。",
+   "excl": false
+  },
+  {
+   "id": "R109",
+   "name": "疾风靴",
+   "tier": "boss",
+   "effect": "每回合第一次移动后，抽 1 张牌并获得 1 点护甲。",
+   "excl": false
+  },
+  {
+   "id": "R110",
+   "name": "重甲",
+   "tier": "boss",
+   "effect": "最大生命 +20；回合开始时获得 2 点护甲。",
+   "excl": false
+  },
+  {
+   "id": "R111",
+   "name": "王者之盾",
+   "tier": "boss",
+   "effect": "回合开始时，若你的护甲 ≥ 8（护甲清零前结算），获得 1 点能量。",
+   "excl": false
+  },
+  {
+   "id": "R112",
+   "name": "棋圣的印记",
+   "tier": "boss",
+   "effect": "每回合第一次打出 3 费牌时，获得 1 层覆甲并抽 1 张牌。",
+   "excl": false
+  },
+  {
+   "id": "R113",
+   "name": "风暴号角",
+   "tier": "boss",
+   "effect": "战斗开始时，抽 2 张牌并获得 2 点护甲。",
+   "excl": false
+  },
+  {
+   "id": "R114",
+   "name": "不屈意志",
+   "tier": "boss",
+   "effect": "回合开始时若你上一回合未移动过，获得 3 点护甲；若你上一回合移动过，抽 1 张牌。",
+   "excl": false
+  },
+  {
+   "id": "R115",
+   "name": "契约",
+   "tier": "boss",
+   "effect": "每回合第一次移动后，随机 1 个敌人获得 1 层易伤。",
+   "excl": false
+  },
+  {
+   "id": "R116",
+   "name": "铁与火",
+   "tier": "boss",
+   "effect": "每回合第一次获得护甲时，获得 1 点力量（直到回合结束）。",
+   "excl": false
+  },
+  {
+   "id": "R117",
+   "name": "无垢者",
+   "tier": "boss",
+   "effect": "最大生命 +15；回合开始时获得 3 点护甲并抽 1 张牌。",
+   "excl": false
+  },
+  {
+   "id": "R118",
+   "name": "终局棋盘",
+   "tier": "boss",
+   "effect": "回合开始时，随机 1 个敌人获得 1 层虚弱和 1 层易伤。",
+   "excl": false
+  },
+  {
+   "id": "R119",
+   "name": "赌徒的手套",
+   "tier": "event",
+   "effect": "你的攻击牌伤害 +1；你受到的伤害 +1。",
+   "excl": false
+  },
+  {
+   "id": "R120",
+   "name": "赌徒的骰子",
+   "tier": "event",
+   "effect": "每回合第一次打出 1 费牌时，掷硬币：正面抽 1 张牌，反面获得 1 点护甲。",
+   "excl": false
+  },
+  {
+   "id": "R121",
+   "name": "被遗忘的棋子",
+   "tier": "event",
+   "effect": "战斗开始时，随机 1 个敌人获得 3 层易伤。",
+   "excl": false
+  },
+  {
+   "id": "R122",
+   "name": "火中镜像",
+   "tier": "event",
+   "effect": "回合开始时，若你上一回合未受到伤害，获得 1 点能量。",
+   "excl": false
+  },
+  {
+   "id": "R123",
+   "name": "弃子的故事",
+   "tier": "event",
+   "effect": "每场战斗第一次击杀敌人时，最大生命 +1。",
+   "excl": false
+  },
+  {
+   "id": "R124",
+   "name": "狂乱低语",
+   "tier": "event",
+   "effect": "每回合第一次移动后，抽 1 张牌，然后失去 1 点生命。",
+   "excl": false
+  },
+  {
+   "id": "R125",
+   "name": "火之契约",
+   "tier": "event",
+   "effect": "每场战斗第一次打出 2 费牌时，返还其费用。",
+   "excl": false
+  },
+  {
+   "id": "R126",
+   "name": "古老棋谱",
+   "tier": "event",
+   "effect": "回合开始时，随机将 1 张手牌洗回牌堆，再抽 1 张牌。",
+   "excl": false
+  },
+  {
+   "id": "R127",
+   "name": "血契",
+   "tier": "event",
+   "effect": "最大生命 +8；每场战斗开始时失去 1 点生命并抽 1 张牌。",
+   "excl": false
+  },
+  {
+   "id": "R128",
+   "name": "疯狂",
+   "tier": "event",
+   "effect": "每回合第一次打出攻击牌时，获得 1 点力量（直到回合结束）；回合结束时失去 1 点生命。",
+   "excl": false
+  },
+  {
+   "id": "R129",
+   "name": "幸运棋",
+   "tier": "event",
+   "effect": "每回合第一次获得护甲时，获得 1 金币。",
+   "excl": false
+  },
+  {
+   "id": "R130",
+   "name": "灰烬记忆",
+   "tier": "event",
+   "effect": "战斗开始时，随机将 1 张「挥砍」或「格挡」加入手牌。",
+   "excl": false
+  },
+  {
+   "id": "R131",
+   "name": "火中重生",
+   "tier": "event",
+   "effect": "每场战斗第一次生命降到一半以下时，回复 5 点生命并获得 2 层覆甲（每场一次）。",
+   "excl": false
+  },
+  {
+   "id": "R132",
+   "name": "终章之钥",
+   "tier": "event",
+   "effect": "回合开始时，若你位于棋盘中心格，获得 2 点护甲和 1 点能量。",
+   "excl": false
+  },
+  {
+   "id": "R133",
+   "name": "会员卡",
+   "tier": "shop",
+   "effect": "商店购买价格 -50%（与算盘不叠加，取高者）。",
+   "excl": false
+  },
+  {
+   "id": "R134",
+   "name": "战利品袋",
+   "tier": "shop",
+   "effect": "每场战斗结束获得 15 金币。",
+   "excl": false
+  },
+  {
+   "id": "R135",
+   "name": "寻宝罗盘",
+   "tier": "shop",
+   "effect": "每层开始时获得 10 金币。",
+   "excl": false
+  },
+  {
+   "id": "R136",
+   "name": "干粮",
+   "tier": "shop",
+   "effect": "每层开始时回复 4 点生命。",
+   "excl": false
+  },
+  {
+   "id": "R137",
+   "name": "商人的火盆",
+   "tier": "shop",
+   "effect": "每回合开始时，随机 1 个敌人获得 1 层虚弱。",
+   "excl": false
+  },
+  {
+   "id": "R138",
+   "name": "护身符",
+   "tier": "shop",
+   "effect": "每场战斗第一次受到的伤害 -4。",
+   "excl": false
+  },
+  {
+   "id": "R139",
+   "name": "宝石",
+   "tier": "shop",
+   "effect": "每回合第一次移动后，获得 1 金币。",
+   "excl": false
+  },
+  {
+   "id": "R140",
+   "name": "打火石",
+   "tier": "shop",
+   "effect": "每回合第一次打出技能牌时，抽 1 张牌。",
+   "excl": false
+  },
+  {
+   "id": "R141",
+   "name": "商人的算盘",
+   "tier": "shop",
+   "effect": "商店价格 -15%（与会员卡取高者）。",
+   "excl": false
+  },
+  {
+   "id": "R142",
+   "name": "油灯",
+   "tier": "shop",
+   "effect": "回合开始时，若你上一回合未受到伤害，获得 1 点护甲。",
+   "excl": false
+  },
+  {
+   "id": "R143",
+   "name": "贿赂袋",
+   "tier": "shop",
+   "effect": "战斗开始时若敌人数量 ≥ 3，获得 1 点能量。",
+   "excl": false
+  },
+  {
+   "id": "R144",
+   "name": "铁护符",
+   "tier": "shop",
+   "effect": "每回合第一次移动后获得 3 点护甲。",
+   "excl": false
+  },
+  {
+   "id": "R145",
+   "name": "银币",
+   "tier": "shop",
+   "effect": "最大生命 +3；每场战斗结束获得 6 金币。",
+   "excl": false
+  },
+  {
+   "id": "R146",
+   "name": "商人签名",
+   "tier": "shop",
+   "effect": "每场战斗结束回复 2 点生命并获得 5 金币。",
+   "excl": false
+  },
+  {
+   "id": "R147",
+   "name": "加急订单",
+   "tier": "shop",
+   "effect": "每回合第一次打出 2 费牌时，获得 1 点护甲。",
+   "excl": false
+  },
+  {
+   "id": "R148",
+   "name": "保险箱",
+   "tier": "shop",
+   "effect": "战斗开始获得 2 点护甲；战斗结束获得 5 金币。",
+   "excl": false
+  },
+  {
+   "id": "R149",
+   "name": "打火匣",
+   "tier": "shop",
+   "effect": "战斗开始时获得 2 点护甲并抽 1 张牌。",
+   "excl": false
+  },
+  {
+   "id": "R150",
+   "name": "商人的秤",
+   "tier": "shop",
+   "effect": "每回合第一次打出 1 费牌时，获得 1 点护甲。",
+   "excl": false
+  },
+  {
+   "id": "R151",
+   "name": "诅咒王冠",
+   "tier": "curse",
+   "effect": "战斗开始时，每拥有 1 张诅咒，获得 1 点护甲（最多 5 点）。",
+   "excl": false
+  },
+  {
+   "id": "R152",
+   "name": "赎罪券",
+   "tier": "curse",
+   "effect": "每场战斗结束时，每拥有 1 张诅咒，获得 2 金币（最多 10 金币）。",
+   "excl": false
+  },
+  {
+   "id": "R153",
+   "name": "怨灵提灯",
+   "tier": "curse",
+   "effect": "每拥有 1 张诅咒，你的攻击牌伤害 +1（最多 +3）。",
+   "excl": false
+  },
+  {
+   "id": "R154",
+   "name": "净化香炉",
+   "tier": "curse",
+   "effect": "每场战斗开始时，每拥有 2 张诅咒，获得 1 点力量（最多 2 点）。",
+   "excl": false
+  },
+  {
+   "id": "R155",
+   "name": "痛苦账本",
+   "tier": "curse",
+   "effect": "每当你因诅咒失去生命时，抽 1 张牌（每回合限 1 次）。",
+   "excl": false
+  },
+  {
+   "id": "R156",
+   "name": "逆位塔罗",
+   "tier": "curse",
+   "effect": "你抽到诅咒时，抽 1 张牌（每回合限 1 次）。",
+   "excl": false
+  },
+  {
+   "id": "R157",
+   "name": "血之墨水瓶",
+   "tier": "curse",
+   "effect": "每当你获得 1 张诅咒时，回复 5 点生命。",
+   "excl": false
+  },
+  {
+   "id": "R158",
+   "name": "净化之泉",
+   "tier": "curse",
+   "effect": "商店删除诅咒时，价格 -25 金币。",
+   "excl": false
+  }
+ ],
+ "monsters": [
+  {
+   "id": "M01",
+   "name": "灰烬兵",
+   "move": "兵",
+   "cls": "杂兵",
+   "band": "层 1–4",
+   "hp": 14,
+   "loop": "攻击 4 → 区域攻击 4（2×2）",
+   "elite": false
+  },
+  {
+   "id": "M02",
+   "name": "余烬兵",
+   "move": "兵",
+   "cls": "常规",
+   "band": "层 1–4",
+   "hp": 18,
+   "loop": "攻击 5 → 区域攻击 5（2×2） → 强化：获得 2 点护甲",
+   "elite": false
+  },
+  {
+   "id": "M03",
+   "name": "铜棋兵",
+   "move": "兵",
+   "cls": "中段",
+   "band": "层 3–6",
+   "hp": 28,
+   "loop": "攻击 7 → 强化：获得 1 点力量 → 区域攻击 7（2×2）",
+   "elite": false
+  },
+  {
+   "id": "M04",
+   "name": "焦土兵",
+   "move": "兵",
+   "cls": "中段",
+   "band": "层 4–6",
+   "hp": 30,
+   "loop": "攻击 8 → 在玩家所在格放置 2 层燃烧 → 区域攻击 8（3×3）",
+   "elite": false
+  },
+  {
+   "id": "M05",
+   "name": "铁甲兵",
+   "move": "兵",
+   "cls": "后段",
+   "band": "层 6–8",
+   "hp": 46,
+   "loop": "攻击 11 → 强化：获得 3 点护甲 → 区域攻击 11（2×2）",
+   "elite": false
+  },
+  {
+   "id": "M06",
+   "name": "王座兵",
+   "move": "兵",
+   "cls": "后段",
+   "band": "层 7–8",
+   "hp": 56,
+   "loop": "攻击 12 → 区域减益：施加 1 层易伤（3×3） → 区域攻击 14（3×3）",
+   "elite": false
+  },
+  {
+   "id": "M07",
+   "name": "幼马",
+   "move": "马",
+   "cls": "杂兵",
+   "band": "层 1–4",
+   "hp": 16,
+   "loop": "攻击 5 → 区域攻击 5（2×2）",
+   "elite": false
+  },
+  {
+   "id": "M08",
+   "name": "灰鬃马",
+   "move": "马",
+   "cls": "常规",
+   "band": "层 1–4",
+   "hp": 20,
+   "loop": "攻击 6 → 区域攻击 6（2×2） → 强化：获得 1 点力量",
+   "elite": false
+  },
+  {
+   "id": "M09",
+   "name": "铁蹄马",
+   "move": "马",
+   "cls": "中段",
+   "band": "层 3–6",
+   "hp": 32,
+   "loop": "攻击 8 → 区域攻击 8（3×3） → 区域减益：施加 2 层虚弱（3×3）",
+   "elite": false
+  },
+  {
+   "id": "M10",
+   "name": "烈焰驹",
+   "move": "马",
+   "cls": "中段",
+   "band": "层 4–6",
+   "hp": 34,
+   "loop": "攻击 9 → 强化：获得 2 点护甲 → 区域攻击 9（2×2）",
+   "elite": false
+  },
+  {
+   "id": "M11",
+   "name": "冲锋马",
+   "move": "马",
+   "cls": "后段",
+   "band": "层 6–8",
+   "hp": 52,
+   "loop": "攻击 13 → 区域攻击 13（3×3）",
+   "elite": false
+  },
+  {
+   "id": "M12",
+   "name": "黑骑战马",
+   "move": "马",
+   "cls": "后段",
+   "band": "层 7–8",
+   "hp": 58,
+   "loop": "攻击 11 → 强化：获得 1 点力量 → 区域攻击 12（3×3）",
+   "elite": false
+  },
+  {
+   "id": "M13",
+   "name": "白棋象",
+   "move": "象",
+   "cls": "杂兵",
+   "band": "层 1–4",
+   "hp": 14,
+   "loop": "攻击 4 → 区域攻击 4（2×2）",
+   "elite": false
+  },
+  {
+   "id": "M14",
+   "name": "灰象",
+   "move": "象",
+   "cls": "常规",
+   "band": "层 1–4",
+   "hp": 18,
+   "loop": "攻击 5 → 区域减益：施加 1 层易伤（2×2） → 区域攻击 6（2×2）",
+   "elite": false
+  },
+  {
+   "id": "M15",
+   "name": "弯角象",
+   "move": "象",
+   "cls": "中段",
+   "band": "层 3–6",
+   "hp": 30,
+   "loop": "攻击 8 → 区域攻击 8（3×3） → 强化：获得 1 点力量",
+   "elite": false
+  },
+  {
+   "id": "M16",
+   "name": "斜光象",
+   "move": "象",
+   "cls": "中段",
+   "band": "层 4–6",
+   "hp": 32,
+   "loop": "攻击 7 → 区域减益：施加 2 层虚弱（3×3） → 区域攻击 9（3×3）",
+   "elite": false
+  },
+  {
+   "id": "M17",
+   "name": "圣殿象",
+   "move": "象",
+   "cls": "后段",
+   "band": "层 6–8",
+   "hp": 48,
+   "loop": "攻击 12 → 强化：获得 4 点护甲 → 区域攻击 12（3×3）",
+   "elite": false
+  },
+  {
+   "id": "M18",
+   "name": "黑曜象",
+   "move": "象",
+   "cls": "后段",
+   "band": "层 7–8",
+   "hp": 55,
+   "loop": "攻击 10 → 区域减益：施加 2 层易伤（4×4） → 区域攻击 14（4×4）",
+   "elite": false
+  },
+  {
+   "id": "M19",
+   "name": "铜车",
+   "move": "车",
+   "cls": "杂兵",
+   "band": "层 1–4",
+   "hp": 16,
+   "loop": "攻击 5 → 区域攻击 5（2×2）",
+   "elite": false
+  },
+  {
+   "id": "M20",
+   "name": "石塔车",
+   "move": "车",
+   "cls": "常规",
+   "band": "层 1–4",
+   "hp": 22,
+   "loop": "攻击 6 → 强化：获得 3 点护甲 → 区域攻击 6（2×2）",
+   "elite": false
+  },
+  {
+   "id": "M21",
+   "name": "铁塔车",
+   "move": "车",
+   "cls": "中段",
+   "band": "层 3–6",
+   "hp": 36,
+   "loop": "攻击 8 → 强化：获得 3 点护甲 → 区域攻击 10（3×3）",
+   "elite": false
+  },
+  {
+   "id": "M22",
+   "name": "滚轮车",
+   "move": "车",
+   "cls": "中段",
+   "band": "层 4–6",
+   "hp": 34,
+   "loop": "攻击 9 → 区域攻击 9（2×2） → 区域减益：施加 1 层虚弱（2×2）",
+   "elite": false
+  },
+  {
+   "id": "M23",
+   "name": "巨塔车",
+   "move": "车",
+   "cls": "后段",
+   "band": "层 6–8",
+   "hp": 55,
+   "loop": "攻击 13 → 强化：获得 4 点护甲 → 区域攻击 13（4×4）",
+   "elite": false
+  },
+  {
+   "id": "M24",
+   "name": "攻城车",
+   "move": "车",
+   "cls": "后段",
+   "band": "层 7–8",
+   "hp": 60,
+   "loop": "攻击 15 → 区域攻击 15（3×3） → 强化：获得 2 点力量",
+   "elite": false
+  },
+  {
+   "id": "M25",
+   "name": "灰王",
+   "move": "王",
+   "cls": "杂兵",
+   "band": "层 1–4",
+   "hp": 18,
+   "loop": "攻击 5 → 区域攻击 5（2×2）",
+   "elite": false
+  },
+  {
+   "id": "M26",
+   "name": "小王",
+   "move": "王",
+   "cls": "常规",
+   "band": "层 1–4",
+   "hp": 24,
+   "loop": "攻击 7 → 强化：获得 2 点护甲 → 区域攻击 7（2×2）",
+   "elite": false
+  },
+  {
+   "id": "M27",
+   "name": "铁冠王",
+   "move": "王",
+   "cls": "中段",
+   "band": "层 3–6",
+   "hp": 35,
+   "loop": "攻击 10 → 强化：获得 1 点力量 → 区域攻击 10（3×3）",
+   "elite": false
+  },
+  {
+   "id": "M28",
+   "name": "双面王",
+   "move": "王",
+   "cls": "中段",
+   "band": "层 4–6",
+   "hp": 34,
+   "loop": "攻击 8 → 区域攻击 8（3×3） → 区域减益：施加 1 层易伤（3×3）",
+   "elite": false
+  },
+  {
+   "id": "M29",
+   "name": "王座之主",
+   "move": "王",
+   "cls": "后段",
+   "band": "层 6–8",
+   "hp": 58,
+   "loop": "攻击 14 → 强化：获得 3 点护甲 → 区域攻击 14（4×4）",
+   "elite": false
+  },
+  {
+   "id": "M30",
+   "name": "孤王",
+   "move": "王",
+   "cls": "后段",
+   "band": "层 7–8",
+   "hp": 52,
+   "loop": "区域攻击 9（3×3） → 召唤：召唤 1 只兵类怪（从杂兵池随机）→ 强化：获得 2 点力量",
+   "elite": false
+  },
+  {
+   "id": "M31",
+   "name": "铁蹄骑士",
+   "move": "马",
+   "cls": "精英",
+   "band": "层 3–4",
+   "hp": 62,
+   "loop": "攻击 12 → 强化：获得 2 点力量 → 区域攻击 12（2×2）",
+   "elite": true
+  },
+  {
+   "id": "M32",
+   "name": "战马统领",
+   "move": "马",
+   "cls": "精英",
+   "band": "层 3–5",
+   "hp": 66,
+   "loop": "攻击 10 → 区域减益：施加 2 层虚弱（3×3） → 区域攻击 16（3×3）",
+   "elite": true
+  },
+  {
+   "id": "M33",
+   "name": "黑马骑士",
+   "move": "马",
+   "cls": "精英",
+   "band": "层 5–6",
+   "hp": 88,
+   "loop": "攻击 15 → 强化：获得 2 点力量 → 区域攻击 15（3×3）",
+   "elite": true
+  },
+  {
+   "id": "M34",
+   "name": "烈焰骑将",
+   "move": "马",
+   "cls": "精英",
+   "band": "层 5–7",
+   "hp": 92,
+   "loop": "区域攻击 13（3×3） → 召唤：召唤 1 只兵类怪（从杂兵池随机）→ 强化：获得 3 点护甲",
+   "elite": true
+  },
+  {
+   "id": "M35",
+   "name": "天马",
+   "move": "马",
+   "cls": "精英",
+   "band": "层 7–8",
+   "hp": 125,
+   "loop": "攻击 19 → 强化：获得 3 点力量 → 区域攻击 19（4×4）",
+   "elite": true
+  },
+  {
+   "id": "M36",
+   "name": "主教",
+   "move": "象",
+   "cls": "精英",
+   "band": "层 3–4",
+   "hp": 58,
+   "loop": "攻击 10 → 区域减益：施加 2 层易伤（2×2） → 区域攻击 13（2×2）",
+   "elite": true
+  },
+  {
+   "id": "M37",
+   "name": "灰袍主教",
+   "move": "象",
+   "cls": "精英",
+   "band": "层 3–5",
+   "hp": 60,
+   "loop": "攻击 9 → 强化：获得 3 点护甲 → 区域攻击 12（2×2）",
+   "elite": true
+  },
+  {
+   "id": "M38",
+   "name": "黑主教",
+   "move": "象",
+   "cls": "精英",
+   "band": "层 5–6",
+   "hp": 84,
+   "loop": "攻击 14 → 区域减益：施加 2 层易伤（3×3） → 区域攻击 17（3×3）",
+   "elite": true
+  },
+  {
+   "id": "M39",
+   "name": "圣光主教",
+   "move": "象",
+   "cls": "精英",
+   "band": "层 5–7",
+   "hp": 86,
+   "loop": "攻击 12 → 强化：获得 2 点力量 → 区域攻击 15（3×3）",
+   "elite": true
+  },
+  {
+   "id": "M40",
+   "name": "大主教",
+   "move": "象",
+   "cls": "精英",
+   "band": "层 7–8",
+   "hp": 118,
+   "loop": "攻击 17 → 强化：获得 3 点力量 → 区域攻击 17（4×4） → 区域减益：施加 2 层虚弱（4×4）",
+   "elite": true
+  },
+  {
+   "id": "M41",
+   "name": "铁塔",
+   "move": "车",
+   "cls": "精英",
+   "band": "层 3–4",
+   "hp": 68,
+   "loop": "攻击 8 → 强化：获得 4 点护甲 → 区域攻击 12（2×2）",
+   "elite": true
+  },
+  {
+   "id": "M42",
+   "name": "攻城塔",
+   "move": "车",
+   "cls": "精英",
+   "band": "层 3–5",
+   "hp": 64,
+   "loop": "攻击 11 → 区域攻击 11（3×3） → 强化：获得 2 点力量",
+   "elite": true
+  },
+  {
+   "id": "M43",
+   "name": "钢铁堡垒",
+   "move": "车",
+   "cls": "精英",
+   "band": "层 5–6",
+   "hp": 98,
+   "loop": "攻击 14 → 强化：获得 3 点力量 → 区域攻击 16（3×3）",
+   "elite": true
+  },
+  {
+   "id": "M44",
+   "name": "巨型战车",
+   "move": "车",
+   "cls": "精英",
+   "band": "层 5–7",
+   "hp": 94,
+   "loop": "攻击 12 → 区域攻击 12（3×3） → 强化：获得 2 点力量",
+   "elite": true
+  },
+  {
+   "id": "M45",
+   "name": "塔之王",
+   "move": "车",
+   "cls": "精英",
+   "band": "层 7–8",
+   "hp": 135,
+   "loop": "攻击 18 → 强化：获得 5 点护甲 → 区域攻击 22（4×4）",
+   "elite": true
+  }
+ ],
+ "encounters": {
+  "I": {
+   "single": [
+    "兵",
+    "马",
+    "象",
+    "车",
+    "王"
+   ],
+   "multi": [
+    "兵+兵",
+    "兵+兵+兵",
+    "兵+马",
+    "兵+象",
+    "兵+车",
+    "兵+王",
+    "马+象",
+    "兵+兵+马",
+    "马+车",
+    "象+车"
+   ]
+  },
+  "II": {
+   "single": [
+    "兵",
+    "马",
+    "象",
+    "车",
+    "王"
+   ],
+   "multi": [
+    "兵+兵",
+    "兵+马",
+    "兵+象",
+    "兵+车",
+    "兵+兵+王",
+    "马+象",
+    "马+车",
+    "马+马+象",
+    "象+车",
+    "象+象+车",
+    "车+王",
+    "车+车",
+    "王+王",
+    "马+象+车",
+    "兵+兵+马"
+   ]
+  },
+  "III": {
+   "single": [
+    "兵",
+    "马",
+    "象",
+    "车",
+    "王"
+   ],
+   "multi": [
+    "马+马+象",
+    "象+象+车",
+    "车+车+马",
+    "车+车",
+    "王+车",
+    "王+王+象",
+    "马+象+车",
+    "兵+兵+车",
+    "王+马+象",
+    "兵+马+车"
+   ]
+  },
+  "IV": {
+   "single": [
+    "马",
+    "象",
+    "车",
+    "王"
+   ],
+   "multi": [
+    "马+马+车",
+    "象+象+车",
+    "车+车+王",
+    "王+王+车",
+    "马+象+车",
+    "车+车",
+    "兵+兵+车",
+    "马+马+象"
+   ]
+  }
+ },
+ "bosses": [
+  {
+   "id": "B01",
+   "name": "灰烬女王",
+   "hp": 120,
+   "loop": "攻击 12 → 特殊：在玩家所在格放置 3 层燃烧 → 区域攻击 14（3×3）",
+   "debuff": "余烬：你的卡牌范围整体缩小 1 格（宽高各 −1，最小到 0，见 §2）",
+   "note": "燃烧主题"
+  },
+  {
+   "id": "B02",
+   "name": "霜誓女王",
+   "hp": 115,
+   "loop": "攻击 10 → 区域减益：施加 2 层虚弱（3×3） → 区域攻击 16（3×3）",
+   "debuff": "霜封：你每回合的移动次数 −1（最少 0）",
+   "note": ""
+  },
+  {
+   "id": "B03",
+   "name": "血契女王",
+   "hp": 130,
+   "loop": "攻击 14 → 强化：回复 8 点生命 → 区域攻击 16（4×4）",
+   "debuff": "血税：本场战斗你的回复效果减半（不含战斗结束后的回复和 R104 复活）",
+   "note": ""
+  },
+  {
+   "id": "B04",
+   "name": "铁壁女王",
+   "hp": 140,
+   "loop": "攻击 11 → 强化：获得 8 点护甲 → 区域攻击 18（3×3）",
+   "debuff": "破甲：你每次获得的护甲 −2（最少 0）",
+   "note": ""
+  },
+  {
+   "id": "B05",
+   "name": "镜影女王",
+   "hp": 118,
+   "loop": "区域攻击 10×2（2×2） → 召唤：召唤 1 只兵类怪 → 强化：获得 2 点力量",
+   "debuff": "镜面：你的卡牌最大范围不超过 2×2",
+   "note": "召唤"
+  },
+  {
+   "id": "B06",
+   "name": "暗影女王",
+   "hp": 122,
+   "loop": "攻击 9 → 区域减益：施加 2 层易伤（3×3） → 区域攻击 15（3×3） → 强化：获得 2 点力量",
+   "debuff": "暗幕：你受到的伤害 +25%",
+   "note": ""
+  },
+  {
+   "id": "B07",
+   "name": "雷暴女王",
+   "hp": 125,
+   "loop": "攻击 6×3 → 强化：获得 2 点力量 → 区域攻击 6×3（4×4）",
+   "debuff": "过载：你每次造成的攻击伤害 −2（最少 1）",
+   "note": "多段"
+  },
+  {
+   "id": "B08",
+   "name": "毒雾女王",
+   "hp": 128,
+   "loop": "攻击 10 → 区域减益：施加 3 层灼烧（3×3） → 区域攻击 14（3×3）",
+   "debuff": "腐化：你每回合少抽 1 张牌",
+   "note": ""
+  },
+  {
+   "id": "B09",
+   "name": "锁链女王",
+   "hp": 124,
+   "loop": "攻击 12 → 召唤：召唤 1 只兵类怪 → 区域减益：施加 2 层虚弱（2×2） → 区域攻击 14（2×2）",
+   "debuff": "流沙：你每次移动后失去 2 点生命",
+   "note": "召唤"
+  },
+  {
+   "id": "B10",
+   "name": "潮汐女王",
+   "hp": 126,
+   "loop": "攻击 11 → 强化：获得 3 点护甲 → 区域攻击 15（3×3）",
+   "debuff": "潮退：你的手牌上限 −2",
+   "note": ""
+  },
+  {
+   "id": "B11",
+   "name": "星穹女王",
+   "hp": 122,
+   "loop": "攻击 10 → 区域减益：施加 1 层易伤 + 1 层虚弱（4×4） → 区域攻击 15（4×4）",
+   "debuff": "星隙：你每回合的能量 −1",
+   "note": ""
+  },
+  {
+   "id": "B12",
+   "name": "掠夺女王",
+   "hp": 120,
+   "loop": "攻击 12 → 强化：获得 2 点力量 + 4 点护甲 → 区域攻击 14（2×2）",
+   "debuff": "贪婪：你每打出一张牌失去 1 点生命",
+   "note": ""
+  },
+  {
+   "id": "B13",
+   "name": "圣裁女王",
+   "hp": 128,
+   "loop": "攻击 14 → 区域减益：施加 2 层易伤（4×4） → 区域攻击 14（4×4） → 强化：获得 2 点力量",
+   "debuff": "圣裁：你造成的伤害 −25%",
+   "note": ""
+  },
+  {
+   "id": "B14",
+   "name": "时之女王",
+   "hp": 124,
+   "loop": "攻击 11 → 强化：获得 4 点护甲 → 区域攻击 16（3×3）",
+   "debuff": "迟滞：你的卡牌范围横向 −1 格（最小到 0，见 §2）",
+   "note": ""
+  },
+  {
+   "id": "B15",
+   "name": "虚空女王",
+   "hp": 126,
+   "loop": "攻击 12 → 区域减益：施加 2 层虚弱（2×2） → 区域攻击 14（2×2） → 强化：获得 2 点力量",
+   "debuff": "空洞：你的卡牌范围纵向 −1 格（最小到 0，见 §2）",
+   "note": ""
+  },
+  {
+   "id": "B16",
+   "name": "终焉女王",
+   "hp": 140,
+   "loop": "攻击 12 → 召唤：召唤 1 只兵类怪 → 区域减益：施加 2 层易伤（4×4） → 区域攻击 18（4×4） → 强化：获得 3 点力量",
+   "debuff": "终末：你每回合只能打出 3 张牌",
+   "note": "召唤"
+  }
+ ],
+ "curses": [
+  {
+   "id": "C01",
+   "num": "0",
+   "name": "愚者",
+   "effect": "无法打出。回合结束时若它在手牌中：随机将 1 张其他手牌洗回牌堆。"
+  },
+  {
+   "id": "C02",
+   "num": "I",
+   "name": "魔术师",
+   "effect": "无法打出。每当你打出一张能力牌时：失去 2 点生命。"
+  },
+  {
+   "id": "C03",
+   "num": "II",
+   "name": "女祭司",
+   "effect": "无法打出。回合开始时若它在手牌中：本回合少抽 1 张牌。"
+  },
+  {
+   "id": "C04",
+   "num": "III",
+   "name": "皇后",
+   "effect": "无法打出。回合结束时若它在手牌中：失去 2 点生命。"
+  },
+  {
+   "id": "C05",
+   "num": "IV",
+   "name": "皇帝",
+   "effect": "无法打出。你每回合最多只能打出 3 张牌。"
+  },
+  {
+   "id": "C06",
+   "num": "V",
+   "name": "教皇",
+   "effect": "无法打出。每场战斗结束时：失去 8 金币。"
+  },
+  {
+   "id": "C07",
+   "num": "VI",
+   "name": "恋人",
+   "effect": "无法打出。回合开始时若它在手牌中：随机将 1 张其他手牌洗回牌堆。"
+  },
+  {
+   "id": "C08",
+   "num": "VII",
+   "name": "战车",
+   "effect": "无法打出。你的每回合移动次数 -1（最少 0）。"
+  },
+  {
+   "id": "C09",
+   "num": "VIII",
+   "name": "力量",
+   "effect": "无法打出。你的攻击牌伤害 -1（每次伤害最低 1）。"
+  },
+  {
+   "id": "C10",
+   "num": "IX",
+   "name": "隐士",
+   "effect": "无法打出。每场战斗第一回合的能量 -1。"
+  },
+  {
+   "id": "C11",
+   "num": "X",
+   "name": "命运之轮",
+   "effect": "无法打出。回合开始时若它在手牌中：本回合能量 -1。"
+  },
+  {
+   "id": "C12",
+   "num": "XI",
+   "name": "正义",
+   "effect": "无法打出。你受到的伤害 +1（每次）。"
+  },
+  {
+   "id": "C13",
+   "num": "XII",
+   "name": "倒吊人",
+   "effect": "无法打出。回合开始时若它在手牌中：本回合不能移动（硬禁，任何「立即移动/额外移动」都不能绕过）。"
+  },
+  {
+   "id": "C14",
+   "num": "XIII",
+   "name": "死神",
+   "effect": "无法打出。每场战斗结束时：失去 1 点最大生命。"
+  },
+  {
+   "id": "C15",
+   "num": "XIV",
+   "name": "节制",
+   "effect": "无法打出。回合结束时若它在手牌中：获得 2 层虚弱（本回合结束衰减 1 层后剩 1 层）。"
+  },
+  {
+   "id": "C16",
+   "num": "XV",
+   "name": "恶魔",
+   "effect": "无法打出。回合开始时若它在手牌中：获得 1 层易伤。"
+  },
+  {
+   "id": "C17",
+   "num": "XVI",
+   "name": "塔",
+   "effect": "无法打出。战斗开始时：你获得 1 层易伤。"
+  },
+  {
+   "id": "C18",
+   "num": "XVII",
+   "name": "星星",
+   "effect": "无法打出。回合结束时若它在手牌中：失去本回合花费的能量点数的生命。"
+  },
+  {
+   "id": "C19",
+   "num": "XVIII",
+   "name": "月亮",
+   "effect": "无法打出。回合开始时若它在手牌中：随机弃 1 张其他手牌。"
+  },
+  {
+   "id": "C20",
+   "num": "XIX",
+   "name": "太阳",
+   "effect": "无法打出。抽到它时：每场战斗回合开始时少抽 1 张牌。"
+  },
+  {
+   "id": "C21",
+   "num": "XX",
+   "name": "审判",
+   "effect": "无法打出。抽到它时：失去 3 点生命。"
+  },
+  {
+   "id": "C22",
+   "num": "XXI",
+   "name": "世界",
+   "effect": "无法打出。抽到它时：立刻结束你的回合（按正常结束回合流程结算）。"
+  }
+ ],
+ "events": [
+  {
+   "id": "E01",
+   "name": "赌徒的棋局",
+   "cond": "无",
+   "text": "桌前坐着一个戴手套的赌徒，桌上摆着一枚骰子和一只旧手套。「挑一个，敢不敢？」",
+   "choices": [
+    "要手套 → 获得 R119 赌徒的手套。",
+    "拿骰子 → 获得 R120 赌徒的骰子。",
+    "不赌 → 获得 10 金币。"
+   ]
+  },
+  {
+   "id": "E02",
+   "name": "被遗忘的棋子",
+   "cond": "第 3 层起",
+   "text": "棋盘的角落里，一枚棋子上积着厚厚的灰。",
+   "choices": [
+    "拿走它 → 获得 R121 被遗忘的棋子。",
+    "擦干净卖掉 → 获得 30 金币。",
+    "离开。"
+   ]
+  },
+  {
+   "id": "E03",
+   "name": "镜中的火",
+   "cond": "无",
+   "text": "一面镜子里，倒映的火焰比你身后的火更亮。",
+   "choices": [
+    "凝视镜中的火 → 获得 R122 火中镜像；失去 5 点生命。",
+    "打碎镜子 → 获得 25 金币。",
+    "离开。"
+   ]
+  },
+  {
+   "id": "E04",
+   "name": "弃子的故事",
+   "cond": "无",
+   "text": "一位老棋手喃喃讲着被舍弃的棋子的故事。",
+   "choices": [
+    "听完故事 → 获得 R123 弃子的故事。",
+    "打断他 → 获得 20 金币。",
+    "离开。"
+   ]
+  },
+  {
+   "id": "E05",
+   "name": "低语",
+   "cond": "第 4 层起",
+   "text": "黑夜里传来断断续续的低语，好像在叫你走下去。",
+   "choices": [
+    "侧耳倾听 → 获得 R124 狂乱低语。",
+    "捂住耳朵走开 → 回复 6 点生命。",
+    "离开。"
+   ]
+  },
+  {
+   "id": "E06",
+   "name": "火之契约",
+   "cond": "无",
+   "text": "火焰凝成一份契约，落款处空着。",
+   "choices": [
+    "签下名字 → 获得 R125 火之契约；失去 3 点生命。",
+    "烧掉契约 → 获得 15 金币。",
+    "离开。"
+   ]
+  },
+  {
+   "id": "E07",
+   "name": "古老棋谱",
+   "cond": "第 3 层起",
+   "text": "书页间夹着一张褪色的棋谱，题头写着「古法」。",
+   "choices": [
+    "带走棋谱 → 获得 R126 古老棋谱；失去 15 金币。",
+    "抄几页再卖 → 获得 20 金币。",
+    "离开。"
+   ]
+  },
+  {
+   "id": "E08",
+   "name": "血契",
+   "cond": "生命 ≤ 70%",
+   "text": "有人递来一份用血写成的契约：「换一点力量，很便宜。」",
+   "choices": [
+    "滴血签约 → 获得 R127 血契；失去 5 点生命。",
+    "拒绝 → 获得 1 张随机普通牌。",
+    "离开。"
+   ]
+  },
+  {
+   "id": "E09",
+   "name": "疯狂",
+   "cond": "第 5 层起",
+   "text": "耳边有人笑着说：「再疯一点，你就能赢。」",
+   "choices": [
+    "接受 → 获得 R128 疯狂；失去 4 点最大生命。",
+    "再疯一点 → 获得 R128 疯狂；获得 20 金币；获得 2 张随机诅咒。",
+    "摇头 → 获得 15 金币。",
+    "离开。"
+   ]
+  },
+  {
+   "id": "E10",
+   "name": "幸运棋",
+   "cond": "无",
+   "text": "一枚小小的棋子躺在路边，看起来运气不错。",
+   "choices": [
+    "捡起来 → 获得 R129 幸运棋。",
+    "踢到一边 → 获得 10 金币。",
+    "离开。"
+   ]
+  },
+  {
+   "id": "E11",
+   "name": "灰烬记忆",
+   "cond": "无",
+   "text": "灰烬堆里隐约浮现出「挥砍」和「格挡」的字样。",
+   "choices": [
+    "捧起灰烬 → 获得 R130 灰烬记忆。",
+    "吹散它 → 获得 1 张随机普通牌。",
+    "离开。"
+   ]
+  },
+  {
+   "id": "E12",
+   "name": "火中重生",
+   "cond": "生命 ≤ 50%",
+   "text": "火焰中心隐约站着一个和你一样的人影。",
+   "choices": [
+    "走进火里 → 获得 R131 火中重生；失去 10 点生命。",
+    "站在外面看 → 获得 20 金币。",
+    "离开。"
+   ]
+  },
+  {
+   "id": "E13",
+   "name": "终章之钥",
+   "cond": "第 6 层起",
+   "text": "一扇门只差一把钥匙；钥匙就挂在门上。",
+   "choices": [
+    "取下钥匙 → 获得 R132 终章之钥；失去 10 金币。",
+    "不碰 → 获得 1 张随机罕见牌。",
+    "离开。"
+   ]
+  },
+  {
+   "id": "E14",
+   "name": "篝火残骸",
+   "cond": "无",
+   "text": "一堆还没烧尽的篝火。",
+   "choices": [
+    "烤火 → 回复 15% 最大生命。",
+    "翻找 → 获得 1 张随机普通牌。",
+    "搜刮 → 获得 25 金币。"
+   ]
+  },
+  {
+   "id": "E15",
+   "name": "流浪的棋手",
+   "cond": "第 2 层起",
+   "text": "一位流浪棋手愿意下一盘。",
+   "choices": [
+    "对弈 → 进入一场普通战斗；胜利后获得 1 张随机稀有牌。",
+    "请教练 → 升级 1 张牌。",
+    "离开。"
+   ]
+  },
+  {
+   "id": "E16",
+   "name": "黑市商人",
+   "cond": "第 3 层起",
+   "text": "兜帽商人摊开一排东西。",
+   "choices": [
+    "买牌 → 支付 60 金币，获得 1 张随机罕见牌。",
+    "删牌 → 支付 50 金币，删除 1 张牌。",
+    "离开。"
+   ]
+  },
+  {
+   "id": "E17",
+   "name": "试炼之门",
+   "cond": "无",
+   "text": "一扇写着「通行费」的门。",
+   "choices": [
+    "硬闯 → 失去 8 点生命，获得 40 金币。",
+    "签下名字 → 获得 30 金币；获得 1 张随机诅咒。",
+    "绕路 → 无事发生。",
+    "离开。"
+   ]
+  },
+  {
+   "id": "E18",
+   "name": "老棋师的礼物",
+   "cond": "无",
+   "text": "老棋师把一枚棋子塞到你手里。",
+   "choices": [
+    "收下 → 获得 1 张随机牌。",
+    "换成钱 → 获得 15 金币。"
+   ]
+  },
+  {
+   "id": "E19",
+   "name": "裂隙",
+   "cond": "无",
+   "text": "一道细小的裂隙浮在空气中。",
+   "choices": [
+    "伸手 → 获得 30 金币；失去 6 点生命。",
+    "离开。"
+   ]
+  },
+  {
+   "id": "E20",
+   "name": "火堆旁的梦",
+   "cond": "生命 ≥ 70%",
+   "text": "你在火堆旁打了个盹。",
+   "choices": [
+    "沉睡 → 获得 2 张随机普通牌；失去 5 点生命。",
+    "醒来 → 回复 6 点生命。"
+   ]
+  },
+  {
+   "id": "E21",
+   "name": "残缺的棋谱",
+   "cond": "金币 ≥ 30",
+   "text": "摊主指着缺了一页的棋谱：「三十金，不还价。」",
+   "choices": [
+    "买下 → 支付 30 金币，获得 1 张随机罕见牌。",
+    "离开。"
+   ]
+  },
+  {
+   "id": "E22",
+   "name": "典当行",
+   "cond": "卡组 ≥ 12 张",
+   "text": "招牌上写着「收牌、当牌、赎牌」。",
+   "choices": [
+    "当掉一张牌 → 删除 1 张牌，获得 25 金币。",
+    "赎回一张牌 → 支付 20 金币，升级 1 张牌。",
+    "离开。"
+   ]
+  },
+  {
+   "id": "E23",
+   "name": "骰子赌局",
+   "cond": "金币 ≥ 20",
+   "text": "骰盅一扣：「二十金一局，赢了翻倍。」",
+   "choices": [
+    "下注 → 支付 20 金币；掷骰：1–2 输光，3–4 返还 20 金币，5–6 获得 40 金币。",
+    "不下注 → 无事发生。"
+   ]
+  },
+  {
+   "id": "E24",
+   "name": "塔的传说",
+   "cond": "无",
+   "text": "老人指着塔顶：「八层棋局，每层一个执棋的。」",
+   "choices": [
+    "听他讲完 → 回复 3 点生命。",
+    "追问细节 → 获得 1 张随机普通牌。",
+    "离开。"
+   ]
+  },
+  {
+   "id": "E25",
+   "name": "棋盘残局",
+   "cond": "无",
+   "text": "棋盘上摆着一个没解完的残局。",
+   "choices": [
+    "静心破解 → 升级 1 张牌。",
+    "掀桌 → 获得 15 金币。"
+   ]
+  },
+  {
+   "id": "E26",
+   "name": "火中交易",
+   "cond": "金币 ≥ 40",
+   "text": "火焰里伸出一只手：「钱，换手艺。」",
+   "choices": [
+    "大交易 → 支付 40 金币，升级 2 张牌。",
+    "小交易 → 支付 25 金币，升级 1 张牌。",
+    "离开。"
+   ]
+  },
+  {
+   "id": "E27",
+   "name": "献祭",
+   "cond": "生命 ≥ 20",
+   "text": "祭坛上刻着「以血换火」。",
+   "choices": [
+    "献祭 → 失去 6 点生命，获得 1 张随机稀有牌。",
+    "离开。"
+   ]
+  },
+  {
+   "id": "E28",
+   "name": "疲惫的旅人",
+   "cond": "无",
+   "text": "路边坐着一个走不动的旅人。",
+   "choices": [
+    "给他 10 金币 → 他分你半壶水，回复 6 点生命。",
+    "给他 20 金币 → 他送你一张牌，获得 1 张随机普通牌。",
+    "离开。"
+   ]
+  },
+  {
+   "id": "E29",
+   "name": "藏宝图",
+   "cond": "金币 ≥ 50",
+   "text": "有人兜售一张画得歪歪扭扭的藏宝图。",
+   "choices": [
+    "买下 → 支付 50 金币，获得 1 件随机普通遗物。",
+    "离开。"
+   ]
+  },
+  {
+   "id": "E30",
+   "name": "受伤的棋手",
+   "cond": "生命 ≤ 50%",
+   "text": "一个棋手抱着腿坐在棋盘边。",
+   "choices": [
+    "救他 → 失去 3 点生命，获得 1 张随机牌。",
+    "离开。"
+   ]
+  },
+  {
+   "id": "E31",
+   "name": "火浴",
+   "cond": "生命 ≤ 30%",
+   "text": "火焰温顺地围着一口石池。",
+   "choices": [
+    "泡进去 → 回复 12 点生命。",
+    "离开。"
+   ]
+  },
+  {
+   "id": "E32",
+   "name": "二选一",
+   "cond": "无",
+   "text": "两枚棋子摆在你面前，只能拿一枚。",
+   "choices": [
+    "拿左边的 → 获得 1 张随机普通牌。",
+    "拿右边的 → 获得 15 金币。",
+    "拿走旁边那本诅咒之书 → 获得 30 金币；获得 1 张随机诅咒。"
+   ]
+  },
+  {
+   "id": "E33",
+   "name": "棋灵",
+   "cond": "第 4 层起",
+   "text": "一团棋子形状的灵体浮在你面前，愿意给你一个愿望。",
+   "choices": [
+    "要牌 → 获得 1 张随机牌。",
+    "要命 → 回复 8 点生命。",
+    "要钱 → 获得 20 金币。"
+   ]
+  },
+  {
+   "id": "E34",
+   "name": "神秘商人",
+   "cond": "金币 ≥ 80",
+   "text": "神秘商人只收金币，不问来路。",
+   "choices": [
+    "买遗物 → 支付 80 金币，获得 1 件随机稀有遗物。",
+    "买牌 → 支付 40 金币，获得 1 张随机罕见牌。",
+    "离开。"
+   ]
+  },
+  {
+   "id": "E35",
+   "name": "遗失的钱袋",
+   "cond": "无",
+   "text": "一个钱袋躺在路中间。",
+   "choices": [
+    "捡起来 → 获得 20 金币。",
+    "交给路过的旅人 → 回复 5 点生命。",
+    "离开。"
+   ]
+  },
+  {
+   "id": "E36",
+   "name": "赌上一条命",
+   "cond": "生命 ≥ 40",
+   "text": "「十点血换五十金，敢不敢？」",
+   "choices": [
+    "赌 → 失去 10 点生命，获得 50 金币。",
+    "不赌 → 离开。"
+   ]
+  },
+  {
+   "id": "E37",
+   "name": "士兵的遗物",
+   "cond": "第 2 层起",
+   "text": "地上散落着一副旧甲和一件发暗的饰物。",
+   "choices": [
+    "拿走饰物 → 获得 1 件随机普通遗物，失去 8 点生命。",
+    "不拿 → 离开。"
+   ]
+  },
+  {
+   "id": "E38",
+   "name": "塔底的泉水",
+   "cond": "无",
+   "text": "石缝里渗出一股清泉。",
+   "choices": [
+    "喝下去 → 回复 8 点生命。",
+    "装一瓶带走 → 获得 1 张随机牌。"
+   ]
+  },
+  {
+   "id": "E39",
+   "name": "黑市拍卖",
+   "cond": "第 4 层起，金币 ≥ 60",
+   "text": "拍卖师举起一张牌：「六十金起拍。」",
+   "choices": [
+    "拍下 → 支付 60 金币，获得 1 张随机稀有牌。",
+    "离开。"
+   ]
+  },
+  {
+   "id": "E40",
+   "name": "破旧的箱子",
+   "cond": "无",
+   "text": "一只上锁的旧箱子，锁已经锈了。",
+   "choices": [
+    "撬开 → 获得 20 金币；失去 3 点生命。",
+    "不碰 → 离开。"
+   ]
+  },
+  {
+   "id": "E41",
+   "name": "燃烧的书页",
+   "cond": "卡组 ≤ 10 张",
+   "text": "几页纸在火上烧着，上面是写给「轻装上阵的人」的字。",
+   "choices": [
+    "读它 → 获得 1 张随机普通牌。",
+    "照它写的做 → 获得 1 张随机稀有牌；获得 1 张随机诅咒。",
+    "踩灭 → 获得 5 金币。"
+   ]
+  },
+  {
+   "id": "E42",
+   "name": "迷路的小棋",
+   "cond": "第 3 层起",
+   "text": "一枚会动的棋子在你脚边打转。",
+   "choices": [
+    "送它回去 → 获得 1 件随机普通遗物。",
+    "留下它 → 获得 10 金币。"
+   ]
+  },
+  {
+   "id": "E43",
+   "name": "酒馆",
+   "cond": "无",
+   "text": "酒馆里暖烘烘的，几个棋子坐在角落喝酒。",
+   "choices": [
+    "喝一杯 → 回复 6 点生命。",
+    "请所有人喝一杯 → 支付 20 金币，回复 10 点生命，获得 1 张随机普通牌。",
+    "离开。"
+   ]
+  },
+  {
+   "id": "E44",
+   "name": "铁匠",
+   "cond": "第 3 层起，金币 ≥ 40",
+   "text": "铁匠敲着锤子：「四十金，帮你磨一张牌。」",
+   "choices": [
+    "磨一张 → 支付 40 金币，升级 1 张牌。",
+    "磨两张 → 支付 60 金币，升级 2 张牌。",
+    "离开。"
+   ]
+  },
+  {
+   "id": "E45",
+   "name": "占卜师",
+   "cond": "第 4 层起，金币 ≥ 15",
+   "text": "占卜师盯着你的牌组看了一会儿。",
+   "choices": [
+    "付钱占卜 → 支付 15 金币，获得 1 张随机牌。",
+    "离开。"
+   ]
+  },
+  {
+   "id": "E46",
+   "name": "命运骰",
+   "cond": "第 5 层起",
+   "text": "一枚刻着命运二字的骰子。",
+   "choices": [
+    "掷骰 → 1–2 获得 1 件随机稀有遗物；3–4 获得 1 张随机稀有牌；5–6 失去 8 点生命。"
+   ]
+  },
+  {
+   "id": "E47",
+   "name": "无名墓碑",
+   "cond": "第 5 层起",
+   "text": "一块没有名字的墓碑。",
+   "choices": [
+    "献花 → 获得 1 件随机普通遗物。",
+    "挖开 → 获得 15 金币，失去 5 点生命。"
+   ]
+  },
+  {
+   "id": "E48",
+   "name": "火种",
+   "cond": "无",
+   "text": "一小簇火苗在石台上跳动。",
+   "choices": [
+    "取走火种 → 获得 1 张随机普通牌。",
+    "离开。"
+   ]
+  },
+  {
+   "id": "E49",
+   "name": "迷宫入口",
+   "cond": "第 3 层起",
+   "text": "入口黑洞洞的，隐约有棋子走动的声音。",
+   "choices": [
+    "进去 → 进入一场普通战斗；胜利后获得 30 金币和 1 张随机罕见牌。",
+    "绕开 → 离开。"
+   ]
+  },
+  {
+   "id": "E50",
+   "name": "流浪商人",
+   "cond": "无",
+   "text": "商人什么都收，也什么都卖。",
+   "choices": [
+    "买牌 → 支付 30 金币，获得 1 张随机罕见牌。",
+    "卖牌 → 删除 1 张牌，获得 20 金币。",
+    "离开。"
+   ]
+  },
+  {
+   "id": "E51",
+   "name": "试炼官",
+   "cond": "第 6 层起",
+   "text": "试炼官挡在路中间：「打赢我的人，拿走一件好东西。」",
+   "choices": [
+    "接受试炼 → 进入一场精英战斗；胜利后获得 1 件随机稀有遗物。",
+    "拒绝 → 离开。"
+   ]
+  },
+  {
+   "id": "E52",
+   "name": "梦魇",
+   "cond": "第 5 层起",
+   "text": "黑暗中有什么东西压在你胸口。",
+   "choices": [
+    "抵抗 → 失去 5 点最大生命，获得 1 件随机罕见遗物。",
+    "与梦魇交易 → 获得 1 件随机罕见遗物；获得 2 张随机诅咒。",
+    "醒来 → 获得 10 金币。"
+   ]
+  },
+  {
+   "id": "E53",
+   "name": "忏悔室",
+   "cond": "生命 ≤ 50%",
+   "text": "忏悔室里很安静。",
+   "choices": [
+    "忏悔 → 回复 10 点生命，失去 10 金币。",
+    "离开。"
+   ]
+  },
+  {
+   "id": "E54",
+   "name": "温泉",
+   "cond": "无",
+   "text": "热气腾腾的温泉。",
+   "choices": [
+    "泡个澡 → 回复 10 点生命，失去 10 金币。",
+    "不泡 → 离开。"
+   ]
+  },
+  {
+   "id": "E55",
+   "name": "金币堆",
+   "cond": "金币 ≤ 20",
+   "text": "路边散着一小堆金币。",
+   "choices": [
+    "捡起来 → 获得 30 金币，失去 4 点生命。",
+    "离开。"
+   ]
+  },
+  {
+   "id": "E56",
+   "name": "终局的低语",
+   "cond": "第 7 层起",
+   "text": "远处传来说不清的低语：「最后了，选一样带上去。」",
+   "choices": [
+    "要命 → 回复 15 点生命。",
+    "要牌 → 获得 1 张随机稀有牌。",
+    "要钱 → 获得 50 金币。"
+   ]
+  },
+  {
+   "id": "E57",
+   "name": "寒夜",
+   "cond": "第 2 层起",
+   "text": "风很大，夜很冷。",
+   "choices": [
+    "生火 → 支付 5 金币，回复 6 点生命。",
+    "硬撑着走 → 失去 5 点生命，获得 15 金币。"
+   ]
+  },
+  {
+   "id": "E58",
+   "name": "赌徒的遗言",
+   "cond": "第 4 层起",
+   "text": "一个倒在路边的赌徒，手里还攥着筹码。",
+   "choices": [
+    "听他说完 → 获得 1 张随机牌。",
+    "搜他的口袋 → 获得 20 金币。"
+   ]
+  },
+  {
+   "id": "E59",
+   "name": "熔炉",
+   "cond": "第 6 层起，金币 ≥ 50",
+   "text": "熔炉的火比白天更旺。",
+   "choices": [
+    "大熔炼 → 支付 50 金币，升级 2 张牌。",
+    "小熔炼 → 支付 30 金币，升级 1 张牌。",
+    "离开。"
+   ]
+  },
+  {
+   "id": "E60",
+   "name": "终局前夜",
+   "cond": "第 8 层",
+   "text": "走上最后几级台阶前，你停下来喘了口气。",
+   "choices": [
+    "休息 → 回复 15 点生命。",
+    "挑一件礼物 → 获得 1 张随机稀有牌。",
+    "向塔献上代价 → 获得 1 张随机稀有牌；获得 1 张随机诅咒。",
+    "拿钱 → 获得 50 金币。"
+   ]
+  },
+  {
+   "id": "E61",
+   "name": "诅咒王座",
+   "cond": "第 4 层起",
+   "text": "一张被锁链缠住的王座，扶手上刻着一行字：「代价换冠冕」。",
+   "choices": [
+    "戴上王冠 → 获得 R151 诅咒王冠；获得 1 张随机诅咒。",
+    "拆下锁链 → 获得 30 金币；获得 1 张随机诅咒。",
+    "转身离开。"
+   ]
+  },
+  {
+   "id": "E62",
+   "name": "香炉与提灯",
+   "cond": "第 3 层起",
+   "text": "供桌上摆着两件东西：一盏里面飘着怨灵的提灯，一只正冒烟的香炉。",
+   "choices": [
+    "提起提灯 → 获得 R153 怨灵提灯；获得 1 张随机诅咒。",
+    "端起香炉 → 获得 R154 净化香炉；失去 10 点生命。",
+    "都别碰 → 获得 15 金币。"
+   ]
+  },
+  {
+   "id": "E63",
+   "name": "账本与赎罪券",
+   "cond": "无",
+   "text": "一个账房先生模样的幽灵递来一本账本和一张旧券：「记账的、赎罪的，挑一样吧。」",
+   "choices": [
+    "收下账本 → 获得 R155 痛苦账本；获得 1 张随机诅咒。",
+    "收下赎罪券 → 获得 R152 赎罪券。",
+    "什么都不收 → 获得 20 金币。"
+   ]
+  },
+  {
+   "id": "E64",
+   "name": "逆位的塔罗",
+   "cond": "第 5 层起",
+   "text": "一副塔罗牌摊开在桌上，其中一张逆位的牌自己翻了过来。",
+   "choices": [
+    "把它翻正 → 获得 R156 逆位塔罗；获得 1 张随机诅咒。",
+    "蘸墨写下名字 → 获得 R157 血之墨水瓶；失去 8 点生命。",
+    "把整副牌收走 → 获得 25 金币。"
+   ]
+  },
+  {
+   "id": "E65",
+   "name": "净化之泉",
+   "cond": "第 4 层起",
+   "text": "一眼泉水，泉底沉着几枚金币，水面浮着一层淡淡的红光。",
+   "choices": [
+    "掬一捧喝下 → 获得 R158 净化之泉；获得 1 张随机诅咒。",
+    "摸出泉底的金币 → 获得 20 金币；获得 1 张随机诅咒。",
+    "离开。"
+   ]
+  }
+ ]
+};
+</script>
+<script>'use strict';
+/* ==========================================================================
+   棋牌爬塔 · 引擎（纯逻辑，不碰 DOM）
+   ========================================================================== */
+const DATA = self.DATA;
+const CARDDB = {}, RELICDB = {}, CURSE = {}, EV = {}, MON = {}, BOSS = {};
+DATA.cards.forEach(c => { CARDDB[c.id] = c; });
+DATA.relics.forEach(r => { RELICDB[r.id] = r; });
+DATA.curses.forEach(c => { CURSE[c.id] = c; });
+DATA.events.forEach(e => { EV[e.id] = e; });
+DATA.monsters.forEach(m => { MON[m.id] = m; });
+DATA.bosses.forEach(b => { BOSS[b.id] = b; });
+
+const GRID = 9;
+const NODE_NAMES = { battle:'战斗', elite:'精英', event:'事件', shop:'商店', rest:'火堆', boss:'Boss' };
+
+/* ------------------------------ 基础工具 ------------------------------ */
+function rnd() {
+  G.rs = (G.rs + 0x6D2B79F5) | 0;
+  let t = G.rs;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+function ri(a, b) { return a + Math.floor(rnd() * (b - a + 1)); }
+function pick(arr) { return arr[Math.floor(rnd() * arr.length)]; }
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    const t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+  }
+  return arr;
+}
+function ck(r, c) { return r * GRID + c; }
+function inb(r, c) { return r >= 0 && r < GRID && c >= 0 && c < GRID; }
+
+/* ------------------------------ 卡牌/遗物查询 ------------------------------ */
+function cdef(inst) {
+  if (inst == null) return null;
+  if (typeof inst === 'string') return CURSE[inst] || CARDDB[inst];
+  if (inst.id != null) {
+    if (typeof inst.id === 'string' && inst.id[0] === 'C') {
+      const cc = CURSE[inst.id];
+      return { id: cc.id, name: cc.name, type: 'curse', rarity: 'curse', cost: -1, range: '自身', effect: cc.effect, upgrade: '' };
+    }
+    return CARDDB[inst.id];
+  }
+  return null;
+}
+function cname(inst) { const d = cdef(inst); return d.name + (inst && inst.up ? '+' : ''); }
+function isCurse(inst) { return typeof inst === 'string' ? !!CURSE[inst] : cdef(inst).type === 'curse'; }
+function hasRelic(id) { return G && G.relics.indexOf(id) >= 0; }
+function hasPower(id) { return B && B.powers.indexOf(id) >= 0; }
+function powerUp(id) { return B && B.powerUps && B.powerUps[id] ? 1 : 0; }
+function curseCount() { return G.deck.filter(c => cdef(c).type === 'curse').length; }
+function bossDebuff(key) { return B && B.bossId && BOSS[B.bossId] && BOSS[B.bossId].dkey === key; }
+
+/* 卡牌实例 */
+function mkCard(id, up) { return { uid: ++G.uid, id: id, up: !!up }; }
+function addCardToDeck(id, up) { const c = mkCard(id, up); G.deck.push(c); return c; }
+function hasCardId(id) { return G.deck.some(c => String(c.id) === String(id)); }
+
+/* ------------------------------ 战斗内单位 ------------------------------ */
+function aliveMs() { return B.ms.filter(m => m.hp > 0); }
+function unitAt(r, c) {
+  if (B.p.pos[0] === r && B.p.pos[1] === c) return B.p;
+  for (const m of B.ms) if (m.hp > 0 && m.pos[0] === r && m.pos[1] === c) return m;
+  return null;
+}
+function emptyCell(r, c) { return !unitAt(r, c); }
+function blankStatus() { return { str: 0, vuln: 0, weak: 0, burn: 0, armorGain: 0 }; }
+function newPlayerBattle() {
+  return {
+    name: '炎棋士', isPlayer: true, hp: G.hp, maxHp: G.maxHp, block: 0,
+    str: 0, strTurn: 0, vuln: 0, weak: 0, burn: 0, armorGain: 0,
+    pos: [4, 4], movesLeft: 0, movesMax: 1, moveType: 'king', noMove: false,
+    moveDebuff: 0
+  };
+}
+
+/* 区域尺寸：w 宽（列）、h 高（行）。返回格子列表。奇数居中、偶数以基准格为左上 */
+function areaCells(w, h, r, c) {
+  if (w <= 0 || h <= 0) return [];
+  let r0, c0;
+  if (h % 2 === 1) r0 = r - (h - 1) / 2; else r0 = r;
+  if (w % 2 === 1) c0 = c - (w - 1) / 2; else c0 = c;
+  const out = [];
+  for (let rr = r0; rr < r0 + h; rr++) for (let cc = c0; cc < c0 + w; cc++) if (inb(rr, cc)) out.push([rr, cc]);
+  return out;
+}
+
+/* 走法可达格（不含被占格；路径被挡不能越过） */
+const MOVE_ALIAS = { '兵': 'pawn', '马': 'knight', '象': 'bishop', '车': 'rook', '王': 'king', '后': 'queen' };
+function reachable(from, type) {
+  type = MOVE_ALIAS[type] || type;
+  const out = [];
+  const occ = (r, c) => unitAt(r, c);
+  const add = (r, c) => { if (inb(r, c) && !occ(r, c)) out.push([r, c]); };
+  const rays = (dirs, dist) => {
+    for (const [dr, dc] of dirs) {
+      for (let k = 1; k <= dist; k++) {
+        const r = from[0] + dr * k, c = from[1] + dc * k;
+        if (!inb(r, c)) break;
+        if (occ(r, c)) break;
+        out.push([r, c]);
+      }
+    }
+  };
+  if (type === 'king') {
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (dr || dc) add(from[0] + dr, from[1] + dc);
+  } else if (type === 'queen') {
+    rays([[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [-1, 1], [1, -1], [1, 1]], 8);
+  } else if (type === 'rook') {
+    rays([[-1, 0], [1, 0], [0, -1], [0, 1]], 8);
+  } else if (type === 'bishop') {
+    rays([[-1, -1], [-1, 1], [1, -1], [1, 1]], 8);
+  } else if (type === 'knight') {
+    for (const [dr, dc] of [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]]) add(from[0] + dr, from[1] + dc);
+  } else if (type === 'pawn') {
+    for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      for (let k = 1; k <= 2; k++) {
+        const r = from[0] + dr * k, c = from[1] + dc * k;
+        if (!inb(r, c)) break;
+        if (occ(r, c)) break;
+        out.push([r, c]);
+      }
+    }
+  }
+  return out;
+}
+
+/* ------------------------------ 状态施加 ------------------------------ */
+function applyStatus(unit, key, n, o) {
+  if (!unit || n <= 0) return;
+  o = o || {};
+  if (unit.isPlayer) {
+    if (key === 'weak' && n) { unit.weak += n; }
+    else if (key === 'vuln') unit.vuln += n;
+    else if (key === 'burn') unit.burn += n;
+    else if (key === 'armorGain') unit.armorGain += n;
+    else if (key === 'str') unit.str += n;
+    pushFloat(unit, '+'.repeat(1) + n + ({ weak: '虚弱', vuln: '易伤', burn: '灼烧', armorGain: '覆甲', str: '力量' }[key] || key), 'buff');
+    return;
+  }
+  // 怪物身上（由玩家施加）：R43/R54 加成
+  if (o.fromPlayer && (key === 'vuln' || key === 'weak' || key === 'burn')) {
+    if (key === 'vuln' && hasRelic('R54')) n += 1;
+    if (hasRelic('R43') && !B.turn_flags.r43used) { n += 1; B.turn_flags.r43used = true; }
+  }
+  unit[key] = (unit[key] || 0) + n;
+  pushFloat(unit, n + ({ weak: '虚弱', vuln: '易伤', burn: '灼烧', armorGain: '覆甲', str: '力量' }[key] || key), 'debuff');
+}
+
+/* ------------------------------ 浮动文字（给 UI） ------------------------------ */
+function pushFloat(unit, text, cls) {
+  if (!B) return;
+  B.floats.push({ r: unit.pos[0], c: unit.pos[1], text: text, cls: cls || '' });
+}
+
+/* ------------------------------ 伤害计算 ------------------------------ */
+/* target: 受击单位；base: 基础伤害；o: {attack, fixed, src (攻击者), cond, burn} */
+function calcDamage(target, base, o) {
+  o = o || {};
+  const attack = !!o.attack && !o.fixed;
+  const fixed = !!o.fixed;
+  const src = o.src || null;
+  let d = base;
+  const playerSrc = src === B.p;
+  const playerTgt = target === B.p;
+
+  // 加减类
+  if (attack) {
+    if (src) d += (src.str || 0) + (src.strTurn || 0);
+    if (playerSrc) {
+      if (bossDebuff('overload')) d = Math.max(1, d - 2);
+      const cc = G.deck.filter(c => cdef(c).id === 'C09').length;
+      if (cc > 0) d = Math.max(1, d - cc);
+    }
+  }
+  if (playerTgt) {
+    const cc = G.deck.filter(c => cdef(c).id === 'C12').length;
+    if (cc > 0) d += cc;
+    if (hasRelic('R119')) d += 1;
+  }
+  if (playerSrc && attack && hasRelic('R119')) d += 1;
+
+  // 一次性减伤遗物（受伤方为玩家）
+  if (playerTgt) {
+    d = playerOnceReduce(d, o);
+  }
+
+  // 乘算类
+  if (target.vuln > 0) d = Math.floor(d * 1.5);
+  if (attack && src && src.weak > 0) d = Math.floor(d * 0.75);
+  if (playerSrc && !fixed && bossDebuff('saint')) d = Math.floor(d * 0.75);
+  if (playerTgt && bossDebuff('dark')) d = Math.floor(d * 1.25);
+
+  // 条件加成
+  if (o.cond) d += o.cond;
+  return Math.max(0, Math.floor(d));
+}
+
+/* 玩家一次性减伤（在加减类阶段调用）。返回减后的值 */
+function playerOnceReduce(d, o) {
+  if (hasRelic('R15') && !B.flags.r15) { d = Math.max(0, d - 1); B.flags.r15 = true; }
+  if (hasRelic('R26') && !B.turn_flags.r26) { d = Math.max(0, d - 1); B.turn_flags.r26 = true; }
+  if (hasRelic('R32') && !B.flags.r32) { d = Math.max(0, d - 2); B.flags.r32 = true; }
+  if (hasRelic('R71') && !B.turn_flags.r71) { d = Math.max(0, d - 3); B.turn_flags.r71 = true; }
+  if (hasRelic('R138') && !B.flags.r138) { d = Math.max(0, d - 4); B.flags.r138 = true; }
+  return d;
+}
+
+/* 对玩家造成伤害（走完整公式并结算护甲/生命/死亡） */
+function hitPlayer(base, o) {
+  o = o || {};
+  o.fixed = !!o.fixed;
+  const d0 = calcDamage(B.p, base, o);
+  // 火焰护符 / 燃烧免疫类
+  if (o.fixed && o.burn && B.turn_flags.charm) {
+    if (d0 > 0) gainBlock(d0, { noBlockRelic: true });
+    return 0;
+  }
+  let d = d0;
+  if (o.fixed && o.burn) {
+    if (B.flags.burnImmune) return 0;
+    if (B.flags.burnImmuneTurn) return 0;
+    if (B.flags.burnHalf) d = Math.floor(d / 2);
+    if (B.turn_flags.fireShield) d = Math.max(0, d - B.turn_flags.fireShield);
+  }
+  if (d <= 0) return 0;
+  return applyDamageToPlayer(d, o);
+}
+
+function applyDamageToPlayer(d, o) {
+  o = o || {};
+  const p = B.p;
+  let dmg = d;
+  if (p.block > 0) {
+    const ab = Math.min(p.block, dmg);
+    p.block -= ab; dmg -= ab;
+  }
+  if (dmg > 0 && hasRelic('R49') && !B.turn_flags.r49) {
+    dmg = Math.max(0, dmg - 2); B.turn_flags.r49 = true;
+  }
+  if (dmg > 0) {
+    p.hp -= dmg; G.hp = p.hp;
+    pushFloat(p, '-' + dmg, 'dmg');
+  } else if (d > 0) {
+    pushFloat(p, '护甲-' + Math.min(d, d), 'block');
+  }
+  // 受伤标记
+  if (d > 0) {
+    B.dmgTakenTurn = true;
+    B.turn_flags.dmgTaken = true;
+    B.flags.dmgTakenAny = true;
+    // 受伤后触发
+    if (hasRelic('R64') && !B.turn_flags.r64) { B.turn_flags.r64 = true; gainBlock(2, {noBlockRelic:true}); }
+    if (hasRelic('R87') && !B.turn_flags.r87) { B.turn_flags.r87 = true; heal(2); }
+  }
+  // 死亡判定（先判死亡，不再结算受伤后类）
+  if (p.hp <= 0) {
+    if (!tryRevive()) {
+      B.dead = true;
+      G.mode = 'dead';
+      gameOver();
+    }
+  }
+  return d;
+}
+
+/* 复活：按遗物获得顺序（deck? G.relics 顺序）检查 R104 / R92 */
+function tryRevive() {
+  const p = B.p;
+  for (const rid of G.relics) {
+    if (rid === 'R92' && !B.flags.r92) {
+      B.flags.r92 = true;
+      p.hp = 1; G.hp = 1; gainBlock(10, { noBlockRelic: true });
+      pushFloat(p, '复生', 'buff');
+      return true;
+    }
+    if (rid === 'R104' && !G.flags.r104) {
+      G.flags.r104 = true;
+      const h = Math.floor(p.maxHp * 0.25);
+      p.hp = Math.min(p.maxHp, h); G.hp = p.hp;
+      pushFloat(p, '羽火', 'buff');
+      return true;
+    }
+  }
+  return false;
+}
+
+/* 对怪物造成伤害（统一入口） */
+function hitMonster(m, base, o) {
+  o = o || {};
+  o.fixed = !!o.fixed;
+  const d0 = calcDamage(m, base, o);
+  if (d0 <= 0) return 0;
+  let dmg = d0;
+  if (m.block > 0) {
+    const ab = Math.min(m.block, dmg);
+    m.block -= ab; dmg -= ab;
+  }
+  if (dmg > 0) { m.hp -= dmg; pushFloat(m, '-' + dmg, 'dmg'); }
+  else pushFloat(m, '护甲', 'block');
+  if (m.hp <= 0) killMonster(m);
+  return d0;
+}
+
+/* 血量直接变化（失去生命 / 失去最大生命） */
+function loseHp(n) {
+  const p = B ? B.p : null;
+  if (p) {
+    if (p.hp - n <= 0) { p.hp -= n; G.hp = p.hp; pushFloat(p, '-' + n, 'dmg'); B.dmgTakenTurn = true; B.turn_flags.dmgTaken = true; if (!tryRevive()) { B.dead = true; G.mode = 'dead'; gameOver(); } }
+    else { p.hp -= n; G.hp = p.hp; pushFloat(p, '-' + n, 'dmg'); B.dmgTakenTurn = true; B.turn_flags.dmgTaken = true; }
+    B.flags.hpLost = true;
+    if (hasRelic('R155') && !B.turn_flags.r155 && n > 0) { B.turn_flags.r155 = true; drawCards(1); }
+  } else {
+    // 非战斗：直接扣当前生命
+    G.hp = Math.max(0, G.hp - n);
+    if (G.hp <= 0) { G.mode = 'dead'; }
+  }
+}
+function loseMaxHp(n) {
+  if (B) {
+    B.p.maxHp = Math.max(1, B.p.maxHp - n);
+    G.maxHp = B.p.maxHp;
+    if (B.p.hp > B.p.maxHp) { B.p.hp = B.p.maxHp; G.hp = B.p.hp; }
+  } else {
+    G.maxHp = Math.max(1, G.maxHp - n);
+    if (G.hp > G.maxHp) G.hp = G.maxHp;
+  }
+  if (G.hp <= 0) { G.mode = 'dead'; }
+}
+
+function heal(n) {
+  if (n <= 0) return;
+  if (B) {
+    if (bossDebuff('blood')) n = Math.floor(n / 2);
+    if (B.p.hp < B.p.maxHp) {
+      const h = Math.min(n, B.p.maxHp - B.p.hp);
+      B.p.hp += h; G.hp = B.p.hp; pushFloat(B.p, '+' + h, 'heal');
+    }
+  } else {
+    const h = Math.min(n, G.maxHp - G.hp);
+    if (h > 0) { G.hp += h; }
+  }
+}
+
+function gainBlock(n, o) {
+  if (n <= 0) return;
+  o = o || {};
+  const p = B.p;
+  let add = n;
+  if (bossDebuff('sunder')) add = Math.max(0, add - 2);
+  if (!o.noBlockRelic) {
+    if (hasRelic('R21')) add += 1;
+    if (hasRelic('R17') && !B.turn_flags.r17) { B.turn_flags.r17 = true; add += 1; }
+    if (hasRelic('R56') && !B.turn_flags.r56) { B.turn_flags.r56 = true; add += 2; }
+  }
+  if (add <= 0) return;
+  p.block += add;
+  pushFloat(p, '+' + add + '盾', 'block');
+  if (hasRelic('R62') && !B.turn_flags.r62) { B.turn_flags.r62 = true; drawCards(1); }
+  if (hasRelic('R99') && !B.turn_flags.r99) { B.turn_flags.r99 = true; const ms = aliveMs(); if (ms.length) applyStatus(pick(ms), 'weak', 1, { fromPlayer: true }); }
+  if (hasRelic('R116') && !B.turn_flags.r116) { B.turn_flags.r116 = true; p.strTurn += 1; }
+  if (hasRelic('R129') && !B.turn_flags.r129) { B.turn_flags.r129 = true; G.gold += 1; }
+}
+
+/* ------------------------------ 击杀 ------------------------------ */
+function killMonster(m) {
+  if (m.dead) return;
+  m.dead = true;
+  m.hp = Math.min(m.hp, 0);
+  B.ms = B.ms.filter(x => x !== m);
+  pushFloat(m, '击杀', 'kill');
+  if (hasRelic('R81') && !B.flags.r81) { B.flags.r81 = true; heal(5); drawCards(2); }
+  if (hasRelic('R101') && !B.turn_flags.r101) { B.turn_flags.r101 = true; drawCards(2); gainBlock(2, {noBlockRelic:true}); }
+  if (hasRelic('R123') && !B.flags.r123) { B.flags.r123 = true; G.maxHp += 1; if (B) B.p.maxHp += 1; }
+  if (G.mode === 'battle' && activeMonstersAllDead()) { /* handled after action */ }
+  if (B && B.powers && hasPower(78)) {/* card 78 is attack not power; placeholder */}
+}
+function activeMonstersAllDead() { return aliveMs().length === 0; }
+
+/* ------------------------------ 抽牌 / 消耗 / 弃牌 ------------------------------ */
+function drawCards(n) {
+  if (!B) return;
+  if (n <= 0) return;
+  const handMax = 10 + (hasRelic('R108') ? 1 : 0) - (bossDebuff('tide') ? 2 : 0);
+  for (let i = 0; i < n; i++) {
+    if (B.hand.length >= handMax) break;
+    if (B.draw.length === 0) {
+      if (B.discard.length === 0) break;
+      B.draw = shuffle(B.discard.slice());
+      B.discard = [];
+    }
+    const c = B.draw.pop();
+    B.hand.push(c);
+    // 抽到时 诅咒效果
+    const d = cdef(c);
+    if (d.type === 'curse') {
+      if (c.id === 'C21') { loseHp(3); }
+      if (c.id === 'C22') { B.turn_flags.endTurnReq = true; }
+      if (hasRelic('R156') && !B.turn_flags.r156) { B.turn_flags.r156 = true; drawCards(1); }
+    }
+  }
+}
+function exhaustCard(c) {
+  B.hand = B.hand.filter(x => x !== c);
+  B.exhaust.push(c);
+  B.exhaustCount = (B.exhaustCount || 0) + 1;
+  if (hasPower(69)) { gainBlock(powerUp(69) ? 3 : 2, {noBlockRelic:true}); drawCards(1); }
+}
+function discardCard(c) {
+  B.hand = B.hand.filter(x => x !== c);
+  B.discard.push(c);
+}
+
+/* ------------------------------ 战斗开始 ------------------------------ */
+function startBattle(kind) {
+  // kind: {type:'battle'|'elite'|'boss', elite?, bossId?}
+  B = {
+    kind: kind.type, elite: !!kind.elite, isBoss: kind.type === 'boss',
+    ms: [], turn: 0, energy: 0, maxEnergy: 3,
+    hand: [], draw: [], discard: [], exhaust: [], powers: [], powerUps: {},
+    burn: Array.from({ length: GRID }, () => new Array(GRID).fill(0)),
+    p: newPlayerBattle(),
+    flags: {}, turn_flags: {}, floats: [],
+    bossId: kind.bossId || null,
+    dead: false, over: false,
+    turn_flags: {}, dmgTakenTurn: false,
+    exhaustCount: 0,
+    cur: {},
+    pending: null
+  };
+  G.mode = 'battle';
+  G.battleKind = kind;
+  // 洗牌
+  B.draw = shuffle(G.deck.map(c => c));
+  B.p.hp = G.hp; B.p.maxHp = G.maxHp;
+  // 生成怪物
+  spawnEncounter(kind);
+  // 战斗开始效果（最优先）
+  battleStartEffects();
+  // 第一回合
+  startPlayerTurn(true);
+}
+
+function bandOf(floor) {
+  if (floor <= 2) return 'I';
+  if (floor <= 4) return 'II';
+  if (floor <= 6) return 'III';
+  return 'IV';
+}
+function elitePool(floor) {
+  if (floor <= 4) return ['M31', 'M32', 'M36', 'M37', 'M41', 'M42'];
+  if (floor <= 6) return ['M33', 'M34', 'M38', 'M39', 'M43', 'M44'];
+  return ['M35', 'M40', 'M45'];
+}
+function bandHasFloor(band, floor) {
+  const m = String(band).match(/(\d+)\s*[–\-~]\s*(\d+)/);
+  if (!m) return true;
+  return floor >= parseInt(m[1], 10) && floor <= parseInt(m[2], 10);
+}
+function monsterPoolFor(moveName, floor, single) {
+  return DATA.monsters.filter(m => m.move === moveName && !m.elite && bandHasFloor(m.band, floor) && (!single || m.cls !== '杂兵')).map(m => m.id);
+}
+
+function spawnEncounter(kind) {
+  const floor = G.floor;
+  if (kind.type === 'boss') {
+    const b = BOSS[kind.bossId];
+    const intents = parseIntents(b.loop);
+    const hp = Math.round(b.hp * (1 + 0.07 * (floor - 1)));
+    const m = mkMonster(b.id, b.name, hp, 'queen', intents, floor, { boss: true, atkBonus: (floor - 1), debuff: b.debuff, dkey: bossKey(b) });
+    placeMonsters([m]);
+    return;
+  }
+  if (kind.type === 'elite') {
+    const pool = elitePool(floor);
+    const mid = pick(pool);
+    const md = MON[mid];
+    const intents = parseIntents(md.loop);
+    let hp = Math.round(md.hp * 1.15);
+    const m = mkMonster(md.id, md.name, hp, md.move, intents, floor, { elite: true, atkBonus: 1, single: true });
+    placeMonsters([m]);
+    return;
+  }
+  // 普通战斗：按层段抽模板
+  const band = bandOf(floor);
+  const enc = DATA.encounters[band];
+  const useMulti = rnd() < 0.75; // 多怪概率
+  let template;
+  if (useMulti) {
+    // 前3场战斗偏好兵类模板
+    let cands = enc.multi.slice();
+    if (band === 'I') {
+      const pawnish = cands.filter(t => t.indexOf('兵') >= 0);
+      if (pawnish.length && rnd() < 0.6) cands = pawnish;
+    }
+    template = pick(cands).split('+').map(s => s.trim());
+    template = template.filter(t => t);
+  }
+  if (!template) {
+    template = [pick(enc.single)];
+  }
+  const ms = [];
+  for (const mv of template) {
+    const cand = monsterPoolFor(mv, floor, template.length === 1);
+    const md = MON[pick(cand)];
+    let hp = md.hp;
+    let atkBonus = 0;
+    if (template.length === 1) { hp = Math.round(hp * 1.15); atkBonus = 1; }
+    const intents = parseIntents(md.loop);
+    ms.push(mkMonster(md.id, md.name, hp, md.move, intents, floor, { atkBonus: atkBonus, single: template.length === 1 }));
+  }
+  placeMonsters(ms);
+  B.wave = template.length;
+}
+
+function bossKey(b) {
+  const s = b.debuff || '';
+  if (s.indexOf('余烬') === 0) return 'ember';
+  if (s.indexOf('霜封') === 0) return 'frost';
+  if (s.indexOf('血税') === 0) return 'blood';
+  if (s.indexOf('破甲') === 0) return 'sunder';
+  if (s.indexOf('镜面') === 0) return 'mirror';
+  if (s.indexOf('暗幕') === 0) return 'dark';
+  if (s.indexOf('过载') === 0) return 'overload';
+  if (s.indexOf('腐化') === 0) return 'curse';
+  if (s.indexOf('流沙') === 0) return 'quicksand';
+  if (s.indexOf('潮退') === 0) return 'tide';
+  if (s.indexOf('星隙') === 0) return 'stargap';
+  if (s.indexOf('贪婪') === 0) return 'greed';
+  if (s.indexOf('圣裁') === 0) return 'saint';
+  if (s.indexOf('迟滞') === 0) return 'slow';
+  if (s.indexOf('空洞') === 0) return 'void';
+  if (s.indexOf('终末') === 0) return 'final';
+  return 'none';
+}
+BOSS && Object.keys(BOSS).forEach(k => { BOSS[k].dkey = bossKey(BOSS[k]); });
+
+function mkMonster(id, name, hp, move, intents, floor, opt) {
+  opt = opt || {};
+  return {
+    uid: ++G.uid, id: id, name: name, hp: hp, maxHp: hp, block: 0,
+    str: 0, strTurn: 0, vuln: 0, weak: 0, burn: 0, armorGain: 0,
+    pos: null, move: move, intents: intents, ii: 0,
+    summoned: !!opt.summoned, isBoss: !!opt.boss, elite: !!opt.elite,
+    atkBonus: opt.atkBonus || 0, posSet: false
+  };
+}
+
+function placeMonsters(ms) {
+  const cells = [];
+  for (let r = 0; r < GRID; r++) for (let c = 0; c < GRID; c++) {
+    if (Math.max(Math.abs(r - 4), Math.abs(c - 4)) <= 2) continue;
+    cells.push([r, c]);
+  }
+  shuffle(cells);
+  for (const m of ms) {
+    // 找一个空且不在玩家 5×5 内的格子
+    let placed = false;
+    for (const [r, c] of cells) {
+      if (B.ms.some(x => x.pos && x.pos[0] === r && x.pos[1] === c)) continue;
+      m.pos = [r, c]; m.posSet = true; placed = true;
+      break;
+    }
+    if (placed) cells.splice(cells.findIndex(x => x[0] === m.pos[0] && x[1] === m.pos[1]), 1);
+    B.ms.push(m);
+    resetIntentRegion(m);
+  }
+  // 若格子不够（极少见）仍放
+}
+
+function resetIntentRegion(m) {
+  const it = m.intents[m.ii % m.intents.length];
+  m.curIntent = it;
+  if (it && (it.t === 'areaAttack' || it.t === 'areaDebuff')) {
+    const p = [B.p.pos[0], B.p.pos[1]];
+    m.area = areaCells(it.s, it.s, p[0], p[1]);
+    m.areaBase = p;
+  } else { m.area = null; }
+}
+
+/* 意图解析 */
+function parseIntents(str) {
+  const parts = String(str).split('→').map(s => s.trim()).filter(Boolean);
+  return parts.map(parseIntent).filter(Boolean);
+}
+function parseIntent(s) {
+  let m;
+  // 区域减益：施加 X 层易伤 + 1 层虚弱（4×4）
+  if ((m = s.match(/^区域减益：施加\s*(.+?)（(\d)×(\d)）$/))) {
+    const body = m[1], S = parseInt(m[2], 10);
+    const statuses = [];
+    const re = /(\d+)\s*层(易伤|虚弱|灼烧)/g; let x;
+    while ((x = re.exec(body))) statuses.push({ key: { 易伤: 'vuln', 虚弱: 'weak', 灼烧: 'burn' }[x[2]], n: parseInt(x[1], 10) });
+    return { t: 'areaDebuff', statuses: statuses, s: S, label: s };
+  }
+  if ((m = s.match(/^区域攻击\s*(\d+)(?:×(\d+))?（(\d)×(\d)）$/))) {
+    return { t: 'areaAttack', n: parseInt(m[1], 10), times: m[2] ? parseInt(m[2], 10) : 1, s: parseInt(m[3], 10), label: s };
+  }
+  if ((m = s.match(/^攻击\s*(\d+)(?:×(\d+))?$/))) {
+    return { t: 'attack', n: parseInt(m[1], 10), times: m[2] ? parseInt(m[2], 10) : 1, label: s };
+  }
+  if ((m = s.match(/^强化：(.+)$/))) {
+    const body = m[1];
+    const it = { t: 'buff', label: s };
+    let x;
+    if ((x = body.match(/力量\s*\+?(\d+)点?/)) || (x = body.match(/获得\s*(\d+)\s*点力量/))) it.str = parseInt(x[1], 10);
+    if ((x = body.match(/护甲\s*(\d+)\s*点/)) || (x = body.match(/获得\s*(\d+)\s*点护甲/))) it.block = parseInt(x[1], 10);
+    if ((x = body.match(/回复\s*(\d+)\s*点生命/))) it.heal = parseInt(x[1], 10);
+    return it;
+  }
+  if ((m = s.match(/^召唤：/))) {
+    return { t: 'summon', count: 1, label: s };
+  }
+  if ((m = s.match(/在玩家所在格放置\s*(\d+)\s*层燃烧/))) {
+    return { t: 'special', burn: parseInt(m[1], 10), label: s };
+  }
+  if ((m = s.match(/^特殊：(.+)$/))) {
+    const body = m[1];
+    let x;
+    if ((x = body.match(/在玩家所在格放置\s*(\d+)\s*层燃烧/))) return { t: 'special', burn: parseInt(x[1], 10), label: s };
+    return { t: 'special', label: s };
+  }
+  return { t: 'special', label: s };
+}
+
+/* ------------------------------ 战斗开始效果 ------------------------------ */
+function battleStartEffects() {
+  // 遗物
+  if (hasRelic('R01')) randomEnemyCellBurn(2);
+  if (hasRelic('R06')) B.p.str += 1;
+  if (hasRelic('R12')) gainBlock(3, { noBlockRelic: true });
+  if (hasRelic('R20')) randomEnemyStatus('weak', 1);
+  if (hasRelic('R22')) heal(2);
+  if (hasRelic('R24')) addTempHand('31');
+  if (hasRelic('R31')) B.p.armorGain += 1;
+  if (hasRelic('R33')) aliveMs().forEach(m => applyStatus(m, 'weak', 1, { fromPlayer: true }));
+  if (hasRelic('R37')) aliveMs().forEach(m => applyStatus(m, 'vuln', 1, { fromPlayer: true }));
+  if (hasRelic('R41')) gainBlock(5, { noBlockRelic: true });
+  if (hasRelic('R47')) { drawCards(1); gainBlock(1, { noBlockRelic: true }); }
+  if (hasRelic('R51')) B.p.armorGain += 3;
+  if (hasRelic('R55')) aliveMs().forEach(m => applyStatus(m, 'weak', 2, { fromPlayer: true }));
+  if (hasRelic('R59')) { const ms = shuffle(aliveMs().slice()); ms.slice(0, 2).forEach(m => applyStatus(m, 'weak', 1, { fromPlayer: true })); }
+  if (hasRelic('R60')) randomEnemyStatus('vuln', 1);
+  if (hasRelic('R63') && B.p.hp * 2 < B.p.maxHp) drawCards(2);
+  if (hasRelic('R72')) B.p.str += 2;
+  if (hasRelic('R73')) aliveMs().forEach(m => applyStatus(m, 'vuln', 2, { fromPlayer: true }));
+  if (hasRelic('R82')) { gainBlock(8, { noBlockRelic: true }); B.p.armorGain += 2; }
+  if (hasRelic('R103')) aliveMs().forEach(m => { applyStatus(m, 'weak', 1, { fromPlayer: true }); applyStatus(m, 'vuln', 1, { fromPlayer: true }); });
+  if (hasRelic('R113')) { drawCards(2); gainBlock(2, { noBlockRelic: true }); }
+  if (hasRelic('R121') && aliveMs().length) applyStatus(pick(aliveMs()), 'vuln', 3, { fromPlayer: true });
+  if (hasRelic('R127')) { loseHp(1); drawCards(1); }
+  if (hasRelic('R130')) { addTempHand(rnd() < 0.5 ? '1' : '31'); }
+  if (hasRelic('R143') && G && B.ms.length >= 3) B.energy += 1;
+  if (hasRelic('R148')) gainBlock(2, { noBlockRelic: true });
+  if (hasRelic('R149')) { gainBlock(2, { noBlockRelic: true }); drawCards(1); }
+  if (hasRelic('R151')) { const n = Math.min(5, curseCount()); if (n > 0) gainBlock(n, { noBlockRelic: true }); }
+  if (hasRelic('R154')) { const n = Math.min(2, Math.floor(curseCount() / 2)); if (n > 0) B.p.str += n; }
+  if (hasRelic('R131')) { /* 战斗第一次生命降到一半以下时，在受伤后触发 — 见 checkR131 */ }
+  // 诅咒
+  for (const c of G.deck) {
+    const d = cdef(c);
+    if (d.type === 'curse' && d.id === 'C17') { B.p.vuln += 1; }
+  }
+  // 卡 61 等属于出牌时；power 在出牌时生效
+}
+
+function addTempHand(id) {
+  const c = mkCard(id, false); B.hand.push(c);
+  if (B.hand.length > 10) { /* 略 */ }
+}
+function randomEnemyCellBurn(n) {
+  const ms = aliveMs(); if (!ms.length) return;
+  const m = pick(ms);
+  placeBurn(m.pos[0], m.pos[1], n, {});
+}
+function randomEnemyStatus(key, n) {
+  const ms = aliveMs(); if (ms.length) applyStatus(pick(ms), key, n, { fromPlayer: true });
+}
+
+/* ------------------------------ 燃烧格 ------------------------------ */
+function placeBurn(r, c, n, o) {
+  if (!inb(r, c) || n <= 0) return;
+  o = o || {};
+  if (hasRelic('R08') && !o.noRelic && !B.cur.burnBonus) { n += 1; B.cur.burnBonus = true; }
+  B.burn[r][c] = (B.burn[r][c] || 0) + n;
+  pushFloat({ pos: [r, c] }, '+' + n + '燃', 'burn');
+  if (hasPower(62)) gainBlock(powerUp(62) ? 2 : 1, { noBlockRelic: true });
+  if (B.cur.reheat) B.p.armorGain += n * B.cur.reheat;
+  if (o.cellEffects) { /* none */ }
+}
+function burnTotal() {
+  let s = 0;
+  for (let r = 0; r < GRID; r++) for (let c = 0; c < GRID; c++) s += B.burn[r][c] || 0;
+  return s;
+}
+function anyBurn() { return burnTotal() > 0; }
+function burnBonus() {
+  let b = 0;
+  if (powerUp(63) || hasPower(63)) b += powerUp(63) ? 1 : 1; // 63: +1 (升级降费)
+  if (hasPower(71)) b += powerUp(71) ? 2 : 1;
+  if (hasRelic('R66')) b += 1;
+  if (hasRelic('R98')) b += 2; // 熔炉之王: +1 dmg/layer；狂火+? (R98 每层伤害+1)
+  return b;
+}
+
+/* ------------------------------ 玩家回合开始 ------------------------------ */
+function startPlayerTurn(first) {
+  B.turn++;
+  B.turn_flags = {};
+  B.dmgTakenTurn = false;
+  B.cur = {};
+  B.p.noMove = false; // 倒吊人 C13 的本回合禁移，每回合重置，由下面诅咒段按手牌重新设置
+  B.energy = 3;
+  if (bossDebuff('stargap')) B.energy -= 1;
+  // C10 隐士：每场战斗第一回合能量 -1
+  if (first && G.deck.some(c => cdef(c).id === 'C10')) B.energy -= 1;
+  B.energy = Math.max(0, B.energy);
+
+  // 回合开始：先结算需要看护甲的效果（在护甲清空前）
+  // 后面会抽牌后处理；此处先记标记
+  // 抽牌数
+  let drawN = 5;
+  if (hasRelic('R07') && first) drawN += 1;
+  if (hasRelic('R53') && first) drawN += 2;
+  if (hasRelic('R91')) drawN += 1;
+  if (hasRelic('R108')) drawN += 1;
+  if (hasPower(67)) drawN += powerUp(67) ? 2 : 1;
+  if (bossDebuff('curse')) drawN -= 1;
+  drawN = Math.max(0, drawN);
+
+  // 先抽牌
+  drawCards(drawN);
+
+  // 回合开始效果（护甲清零前）
+  if (hasRelic('R50') && B.p.block >= 5) drawCards(1);
+  if (hasRelic('R111') && B.p.block >= 8) B.energy += 1;
+  if (hasRelic('R67') && B.turn_flags ? true : false) { /* placeholder */ }
+
+  // 护甲清零（堡垒 卡74 不清）
+  if (!hasPower(74)) B.p.block = 0;
+
+  // 回合开始效果
+  if (B.p.armorGain > 0) gainBlock(B.p.armorGain, { noBlockRelic: true });
+  // 灼烧
+  if (B.p.burn > 0) { hitPlayer(B.p.burn, { fixed: true, burn: true, src: null }); if (B.p.hp > 0) B.p.burn -= 1; }
+  for (const m of aliveMs()) {
+    if (m.burn > 0) { hitMonster(m, m.burn, { fixed: true, burn: true, src: null }); m.burn -= 1; }
+  }
+  // 回合开始 遗物
+  if (hasRelic('R74')) { drawCards(1); gainBlock(1, { noBlockRelic: true }); }
+  if (hasRelic('R93')) B.energy += 1;
+  if (hasRelic('R79') && !B.flags.movedLastTurn) B.energy += 1;
+  if (hasRelic('R75')) gainBlock(4, { noBlockRelic: true });
+  if (hasRelic('R105')) gainBlock(6, { noBlockRelic: true });
+  if (hasRelic('R89')) randomEnemyStatus('weak', 2);
+  if (hasRelic('R69')) randomEnemyStatus('vuln', 1);
+  if (hasRelic('R118') && aliveMs().length) { const m = pick(aliveMs()); applyStatus(m, 'weak', 1, { fromPlayer: true }); applyStatus(m, 'vuln', 1, { fromPlayer: true }); }
+  if (hasRelic('R137')) randomEnemyStatus('weak', 1);
+  if (hasRelic('R132') && B.p.pos[0] === 4 && B.p.pos[1] === 4) { gainBlock(2, { noBlockRelic: true }); B.energy += 1; }
+  if (hasRelic('R142') && !B.flags.dmgTakenLastTurn) gainBlock(1, { noBlockRelic: true });
+  if (hasRelic('R36') && !B.flags.dmgTakenLastTurn) drawCards(1);
+  if (hasRelic('R122') && !B.flags.dmgTakenLastTurn) B.energy += 1;
+  if (hasRelic('R114')) { if (!B.flags.movedLastTurn) gainBlock(3, { noBlockRelic: true }); else drawCards(1); }
+  if (hasRelic('R39') && (B.p.pos[0] === 0 || B.p.pos[0] === 8 || B.p.pos[1] === 0 || B.p.pos[1] === 8)) drawCards(1);
+  if (hasRelic('R126')) {
+    const others = B.hand.filter(c => true);
+    if (others.length > 1) {
+      const c = pick(others); B.hand = B.hand.filter(x => x !== c);
+      B.draw.unshift(c); drawCards(1);
+    }
+  }
+  // 覆甲之心
+  if (hasPower(70)) {
+    const n = Math.floor(burnTotal() / 2);
+    if (n > 0) B.p.armorGain += n;
+  }
+  // 诅咒（回合开始，手牌中）
+  for (const c of B.hand.slice()) {
+    const d = cdef(c);
+    if (d.type !== 'curse') continue;
+    if (c.id === 'C03') { /* 少抽 1：抽牌时处理（这里如果已经抽到就弃一张） */ }
+    if (c.id === 'C11') { B.energy = Math.max(0, B.energy - 1); }
+    if (c.id === 'C13') B.p.noMove = true;
+    if (c.id === 'C16') B.p.vuln += 1;
+    if (c.id === 'C19') { const others = B.hand.filter(x => x !== c); if (others.length) discardCard(pick(others)); }
+    if (c.id === 'C07') { const others = B.hand.filter(x => x !== c); if (others.length) { const x = pick(others); B.hand = B.hand.filter(y => y !== x); B.draw.unshift(x); } }
+  }
+  // 魔法数字：命运之轮若在抽牌时已处理，避免重复 — 简单起见，上面只处理一次，下面 C11 已在手牌则再扣会重复; 修正：去掉 drawCards 前的处理，统一在此
+  // 移动次数
+  computeMoves();
+  B.p.movesLeft = B.p.movesMax;
+  B.p.moveType = hasRelic('R68') ? 'queen' : 'king';
+  // 画意图
+  for (const m of aliveMs()) { if (!m.curIntent || m.intentDirty) { resetIntentRegion(m); m.intentDirty = false; } }
+  // 每回合第一次标记
+  if (B.p.hp * 2 < B.p.maxHp) checkR131();
+  // 回合开始抽牌诅咒 C03 处理（如果本回合抽到了 C03：少抽1 → 由于已抽完，改弃 1 张）
+  if (B.hand.some(c => cdef(c).id === 'C03') && B.turn_flags.c03) { /* handled during draw ideally */ }
+  saveRun();
+  afterTurnStartCheck();
+  return;
+}
+
+function computeMoves() {
+  let m = 1;
+  if (hasRelic('R68')) m += 1;
+  if (hasRelic('R97')) m += 1;
+  if (hasPower(75)) m += 1;
+  if (bossDebuff('frost')) m -= 1;
+  if (G.deck.some(c => cdef(c).id === 'C08')) m -= 1;
+  if (B.p.moveDebuff) m += B.p.moveDebuff;
+  B.p.movesMax = Math.max(0, m);
+  B.p.moveDebuff = 0;
+}
+
+/* R131 火中重生：每场战斗第一次生命降到一半以下 */
+function checkR131() {
+  if (hasRelic('R131') && !B.flags.r131 && B.p.hp * 2 < B.p.maxHp) {
+    B.flags.r131 = true;
+    heal(5); B.p.armorGain += 2;
+  }
+}
+
+function afterTurnStartCheck() { /* hooks later */ }
+
+/* ------------------------------ 玩家移动 ------------------------------ */
+function playerCanMove() {
+  return !B.p.noMove && B.p.movesLeft > 0;
+}
+function playerMoveTargets() {
+  if (!playerCanMove()) return [];
+  return reachable(B.p.pos, B.p.moveType);
+}
+function movePlayerTo(r, c, opts) {
+  opts = opts || {};
+  if (!inb(r, c)) return false;
+  if (B.p.noMove && !opts.hardBypass) return false;
+  if (!opts.free) {
+    if (B.p.movesLeft <= 0 && !opts.freeConsume) return false;
+  }
+  // 可达性校验（常规移动）
+  if (!opts.force) {
+    const ok = reachable(B.p.pos, opts.moveType || B.p.moveType).some(([rr, cc]) => rr === r && cc === c);
+    if (!ok) return false;
+  }
+  B.p.pos = [r, c];
+  if (!opts.free && !opts.freeConsume) B.p.movesLeft -= 1;
+  B.turn_flags.moved = true;
+  afterPlayerMove();
+  return true;
+}
+
+function afterPlayerMove() {
+  const p = B.p;
+  if (hasRelic('R10') && !B.turn_flags.r10) { B.turn_flags.r10 = true; drawCards(1); }
+  if (hasRelic('R11') && !B.turn_flags.r11) { B.turn_flags.r11 = true; gainBlock(2, { noBlockRelic: true }); }
+  if (hasRelic('R29') && !B.turn_flags.r29) { B.turn_flags.r29 = true; B.energy += 1; }
+  if (hasRelic('R40') && !B.turn_flags.r40) { B.turn_flags.r40 = true; B.p.movesLeft += 1; }
+  if (hasRelic('R57') && !B.turn_flags.r57) { B.turn_flags.r57 = true; randomEnemyStatus('weak', 1); }
+  if (hasRelic('R61') && !B.turn_flags.r61) { B.turn_flags.r61 = true; heal(1); }
+  if (hasRelic('R70') && !B.turn_flags.r70) { B.turn_flags.r70 = true; gainBlock(4, { noBlockRelic: true }); }
+  if (hasRelic('R76') && !B.turn_flags.r76) { B.turn_flags.r76 = true; gainBlock(3, { noBlockRelic: true }); drawCards(1); }
+  if (hasRelic('R83') && !B.turn_flags.r83) { B.turn_flags.r83 = true; B.costReduceAll = 1; }
+  if (hasRelic('R86') && !B.turn_flags.r86) { B.turn_flags.r86 = true; drawCards(1); }
+  if (hasRelic('R102') && !B.turn_flags.r102) { B.turn_flags.r102 = true; B.energy += 1; }
+  if (hasRelic('R109') && !B.turn_flags.r109) { B.turn_flags.r109 = true; drawCards(1); gainBlock(1, { noBlockRelic: true }); }
+  if (hasRelic('R115') && !B.turn_flags.r115) { B.turn_flags.r115 = true; randomEnemyStatus('vuln', 1); }
+  if (hasRelic('R124') && !B.turn_flags.r124) { B.turn_flags.r124 = true; drawCards(1); loseHp(1); }
+  if (hasRelic('R139') && !B.turn_flags.r139) { B.turn_flags.r139 = true; G.gold += 1; }
+  if (hasRelic('R144') && !B.turn_flags.r144) { B.turn_flags.r144 = true; gainBlock(3, { noBlockRelic: true }); }
+  if (hasPower(68)) { /* 回合结束结算 */ }
+  if (B.cur.fireDance) drawCards(B.cur.fireDance);
+  if (bossDebuff('quicksand')) loseHp(2);
+}
+
+/* ------------------------------ 回合结束 ------------------------------ */
+function endTurn() {
+  if (B.pending) return;
+  // 1. 格子效果
+  resolveCellEffects();
+  if (B.dead || B.over) return;
+  // 2. 卡牌/遗物 回合结束效果
+  endTurnEffects();
+  if (B.dead || B.over) return;
+  // 3. 弃掉全部手牌
+  for (const c of B.hand.slice()) B.discard.push(c);
+  B.hand = [];
+  // 4. 层数衰减
+  decayStatuses();
+  // 5. 怪物回合
+  monsterTurn();
+  if (B.dead || B.over) return;
+  checkBattleEnd();
+  if (!B || B.over) return; // 全灭时 battleWin 会把 B 置空
+  // 下一回合
+  startPlayerTurn(false);
+}
+
+function resolveCellEffects() {
+  // 每个燃烧格：对站在上面的角色造成层数+加成 伤害，然后层数-1（炎帝/永燃之心不衰减）
+  const noDecay = hasPower(71) || hasRelic('R65');
+  const twice = hasRelic('R80');
+  for (let r = 0; r < GRID; r++) for (let c = 0; c < GRID; c++) {
+    const L = B.burn[r][c];
+    if (!L || L <= 0) continue;
+    const times = twice ? 2 : 1;
+    for (let k = 0; k < times; k++) {
+      const u = unitAt(r, c);
+      if (!u) break;
+      const dmg = L + burnBonus();
+      if (u.isPlayer) hitPlayer(dmg, { fixed: true, burn: true });
+      else hitMonster(u, dmg, { fixed: true, burn: true });
+      if (B.dead) return;
+    }
+    if (!noDecay) B.burn[r][c] = Math.max(0, B.burn[r][c] - 1);
+  }
+}
+
+function endTurnEffects() {
+  const p = B.p;
+  if (hasRelic('R34') && !B.turn_flags.usedAttack) gainBlock(3, { noBlockRelic: true });
+  if (hasPower(68) && B.turn_flags.moved) gainBlock(powerUp(68) ? 5 : 3, { noBlockRelic: true });
+  if (hasPower(66)) {
+    const add = powerUp(66) ? 2 : 1;
+    const toAdd = [];
+    for (let r = 0; r < GRID; r++) for (let c = 0; c < GRID; c++) {
+      if (B.burn[r][c] > 0) for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+        const rr = r + dr, cc = c + dc;
+        if (inb(rr, cc)) toAdd.push([rr, cc]);
+      }
+    }
+    for (const [r, c] of toAdd) placeBurn(r, c, add, { noRelic: true });
+  }
+  if (hasPower(72)) for (let r = 0; r < GRID; r++) for (let c = 0; c < GRID; c++) if (B.burn[r][c] > 0) placeBurn(r, c, powerUp(72) ? 2 : 1, { noRelic: true });
+  if (hasRelic('R94')) for (let r = 0; r < GRID; r++) for (let c = 0; c < GRID; c++) if (B.burn[r][c] > 0) placeBurn(r, c, 2, { noRelic: true });
+  if (hasRelic('R64')) { /* 受伤后 */ }
+  if (hasRelic('R128')) { /* 每回合第一次打出攻击牌时…在 playCard 里；这里回合结束失去1生命 */ if (B.turn_flags.r128) loseHp(1); }
+  if (hasRelic('R106')) { for (const m of aliveMs()) hitMonster(m, 3, { fixed: true }); }
+  // 诅咒回合结束（手牌中）
+  for (const c of B.hand.slice()) {
+    const d = cdef(c);
+    if (d.type !== 'curse') continue;
+    if (c.id === 'C01') { const others = B.hand.filter(x => x !== c); if (others.length) { const x = pick(others); B.hand = B.hand.filter(y => y !== x); B.draw.unshift(x); } }
+    if (c.id === 'C04') loseHp(2);
+    if (c.id === 'C15') { p.weak += 2; }
+    if (c.id === 'C18') { const e = B.turn_flags.energySpent || 0; if (e > 0) loseHp(e); }
+  }
+  // 卡牌 71 炎帝 无衰减等处理在 resolveCellEffects
+  if (hasPower(68)) {/* done */}
+  // R94 免疫已在 hitPlayer
+}
+
+function decayStatuses() {
+  const p = B.p;
+  if (p.vuln > 0) p.vuln -= 1;
+  if (p.weak > 0) p.weak -= 1;
+  if (p.armorGain > 0) p.armorGain -= 1;
+  p.strTurn = 0;
+  for (const m of aliveMs()) {
+    if (m.vuln > 0) m.vuln -= 1;
+    if (m.weak > 0) m.weak -= 1;
+    m.strTurn = 0;
+  }
+  B.flags.dmgTakenLastTurn = B.dmgTakenTurn;
+  B.flags.movedLastTurn = !!B.turn_flags.moved;
+}
+
+/* ------------------------------ 怪物回合 ------------------------------ */
+function monsterTurn() {
+  // 意图行动
+  for (const m of aliveMs().slice()) {
+    if (B.dead || B.over) return;
+    if (m.hp <= 0) continue;
+    const it = m.intents[m.ii % m.intents.length];
+    m.curIntent = it;
+    execMonsterIntent(m, it);
+  }
+  // 移动
+  for (const m of aliveMs().slice()) {
+    if (B.dead || B.over) return;
+    if (m.hp <= 0) continue;
+    aiMoveMonster(m);
+  }
+  // 怪物护甲清零（回合结束后）
+  for (const m of aliveMs()) m.block = 0;
+}
+
+function monsterAtkVal(m, base) {
+  let n = base + (m.atkBonus || 0);
+  return n;
+}
+
+function execMonsterIntent(m, it) {
+  if (!it) return;
+  if (it.t === 'attack') {
+    for (let k = 0; k < (it.times || 1); k++) {
+      if (B.dead || B.over) break;
+      const n = monsterAtkVal(m, it.n);
+      // 怪物攻击：攻击伤害，走力量/虚弱/易伤/暗幕
+      const d = calcDamage(B.p, n, { attack: true, src: m });
+      if (d > 0) applyDamageToPlayer(d, {});
+    }
+  } else if (it.t === 'areaAttack') {
+    for (let k = 0; k < (it.times || 1); k++) {
+      if (B.dead || B.over) break;
+      const cells = m.area || [];
+      const units = [];
+      for (const [r, c] of cells) { const u = unitAt(r, c); if (u) units.push(u); }
+      for (const u of units) {
+        if (B.dead || B.over) break;
+        const n = monsterAtkVal(m, it.n);
+        if (u.isPlayer) {
+          const d = calcDamage(B.p, n, { attack: true, src: m });
+          if (d > 0) applyDamageToPlayer(d, {});
+        } else {
+          const d = calcDamage(u, n, { attack: true, src: m });
+          if (d > 0) hitMonsterRaw(u, d);
+        }
+      }
+    }
+  } else if (it.t === 'areaDebuff') {
+    const cells = m.area || [];
+    for (const [r, c] of cells) {
+      const u = unitAt(r, c);
+      if (!u) continue;
+      for (const s of it.statuses) applyStatus(u, s.key, s.n, {});
+    }
+  } else if (it.t === 'buff') {
+    if (it.str) m.str += it.str;
+    if (it.block) m.block += it.block;
+    if (it.heal) { m.hp = Math.min(m.maxHp, m.hp + it.heal); }
+  } else if (it.t === 'summon') {
+    const summoned = B.ms.filter(x => x.summoned).length;
+    if (summoned < 5) {
+      const pool = summonPool(G.floor);
+      const md = pick(pool);
+      const nm = mkMonster(md.id, md.name, md.hp, md.move, parseIntents(md.loop), G.floor, { summoned: true, atkBonus: 0 });
+      nm.pos = null;
+      // 放到随机空格（避开玩家 5×5 可选，简单：随机空格）
+      const cells = [];
+      for (let r = 0; r < GRID; r++) for (let c = 0; c < GRID; c++) if (emptyCell(r, c)) cells.push([r, c]);
+      if (cells.length) { nm.pos = pick(cells); B.ms.push(nm); resetIntentRegion(nm); }
+    }
+  } else if (it.t === 'special') {
+    if (it.burn) placeBurn(B.p.pos[0], B.p.pos[1], it.burn, {});
+  }
+  // 循环到下一个意图
+  m.ii = (m.ii + 1) % m.intents.length;
+  m.intentDirty = true;
+  // 意图切换时（在本回合结束时）重算区域
+  if (aliveMs().includes(m)) resetIntentRegion(m);
+}
+
+function hitMonsterRaw(m, d) {
+  let dmg = d;
+  if (m.block > 0) { const ab = Math.min(m.block, dmg); m.block -= ab; dmg -= ab; }
+  if (dmg > 0) { m.hp -= dmg; pushFloat(m, '-' + dmg, 'dmg'); }
+  else if (d > 0) pushFloat(m, '护甲', 'block');
+  if (m.hp <= 0) killMonster(m);
+}
+
+function summonPool(floor) {
+  if (floor <= 2) return ['M01'];
+  if (floor <= 4) return ['M01', 'M02'];
+  if (floor <= 6) return ['M02', 'M03', 'M04'];
+  return ['M03', 'M04'];
+}
+
+/* 怪物移动 AI */
+function aiMoveMonster(m) {
+  const reach = reachable(m.pos, m.move);
+  if (!reach.length) return;
+  // 判定攻击倾向：当前意图是区域攻/区域减益 或 绝大多数意图为区域型
+  const areaCount = m.intents.filter(i => i.t === 'areaAttack' || i.t === 'areaDebuff').length;
+  const prefersArea = areaCount > m.intents.length / 2;
+  let best = null, bestScore = -1e9;
+  for (const [r, c] of reach) {
+    const dist = Math.max(Math.abs(r - B.p.pos[0]), Math.abs(c - B.p.pos[1]));
+    let score;
+    if (prefersArea) {
+      score = -Math.abs(dist - 2.5) * 10;
+      if (dist <= 1) score -= 60;
+    } else {
+      score = -dist * 10;
+    }
+    if (B.burn[r][c] > 0) score -= 40;
+    if (score > bestScore) { bestScore = score; best = [r, c]; }
+  }
+  if (best) m.pos = best;
+}
+
+/* ------------------------------ 战斗结束 ------------------------------ */
+function checkBattleEnd() {
+  if (B.dead || G.mode === 'dead') return;
+  if (activeMonstersAllDead()) {
+    B.over = true;
+    battleWin();
+  }
+}
+
+function battleWin() {
+  // 结束战斗：战斗结束效果
+  if (hasRelic('R25')) heal(3);
+  if (hasRelic('R35')) heal(6);
+  if (hasRelic('R107')) { heal(10); G.gold += 15; }
+  if (hasRelic('R146')) { heal(2); G.gold += 5; }
+  if (hasRelic('R148')) G.gold += 5;
+  if (hasRelic('R27')) G.gold += 8;
+  if (hasRelic('R134')) G.gold += 15;
+  if (hasRelic('R152')) G.gold += Math.min(10, curseCount() * 2);
+  if (hasRelic('R145')) G.gold += 6;
+  // 诅咒战斗结束
+  if (G.deck.some(c => cdef(c).id === 'C06')) G.gold = Math.max(0, G.gold - 8);
+  if (G.deck.some(c => cdef(c).id === 'C14')) { G.maxHp = Math.max(1, G.maxHp - 1); if (G.hp > G.maxHp) G.hp = G.maxHp; }
+  G.hp = B.p.hp; G.maxHp = B.p.maxHp;
+  // 战斗后清空战斗状态
+  B = null;
+  G.mode = 'reward';
+  prepareRewards();
+  saveRun();
+}
+
+/* ------------------------------ 存档（由 UI 层实现） ------------------------------ */
+let saveRunCb = null;
+function saveRun() { if (typeof window !== 'undefined' && window.saveRun) window.saveRun(); }
+function gameOver() { if (typeof window !== 'undefined' && window.gameOver) window.gameOver(); }
+</script>
+<script>'use strict';
+/* ==========================================================================
+   卡牌出牌与全部 83 张卡的效果
+   ========================================================================== */
+const UP_COST = { 39: 0, 44: 1, 49: 1, 51: 0, 56: 0, 63: 0, 70: 2, 72: 1, 73: 1, 74: 2, 75: 1 };
+
+function cardBaseCost(c) {
+  const d = cdef(c);
+  if (d.type === 'curse') return -1;
+  if (c.up && UP_COST[d.id] !== undefined) return UP_COST[d.id];
+  return d.cost;
+}
+function cardModCost(c) {
+  const d = cdef(c);
+  let cost = cardBaseCost(c);
+  if (B) {
+    if (d.type === 'attack') {
+      if (hasRelic('R30') && !B.flags.r30) cost -= 1;
+      if (B.nextAttackReduce) cost -= 1;
+    }
+    if (d.type === 'skill' && B.nextSkillReduce) cost -= 1;
+    if (B.costReduceAll) cost -= 1;
+  }
+  return Math.max(0, cost);
+}
+function cardCost(c) { return cardModCost(c); }
+
+function parseRange(spec) {
+  if (spec === '自身') return { kind: 'self' };
+  if (spec === '1 个已有燃烧的格') return { kind: 'area', w: 1, h: 1, mode: 'burncell' };
+  if (spec === '全场 9×9') return { kind: 'area', w: 9, h: 9, mode: 'all' };
+  let m = spec.match(/^(\d)×(\d) (单体|全体|格子|弹射)$/);
+  if (m) return { kind: 'area', w: parseInt(m[1], 10), h: parseInt(m[2], 10), mode: m[3] };
+  m = spec.match(/^(\d)×(\d) (全体|单体|格子|弹射)$/);
+  m = spec.match(/^(\d)×(\d) 除中心$/);
+  if (m) return { kind: 'area', w: parseInt(m[1], 10), h: parseInt(m[2], 10), mode: 'cell', exclCenter: true };
+  if (spec === '3×3 除中心') return { kind: 'area', w: 3, h: 3, mode: 'cell', exclCenter: true };
+  if (m = spec.match(/^(\d)×(\d) 除中心$/)) return { kind: 'area', w: parseInt(m[1], 10), h: parseInt(m[2], 10), mode: 'cell', exclCenter: true };
+  return { kind: 'area', w: 1, h: 1, mode: 'all' };
+}
+
+/* 受 Boss 减益影响后的实际范围尺寸 */
+function adjRange(w, h) {
+  if (bossDebuff('ember')) { w -= 1; h -= 1; }
+  if (bossDebuff('slow')) w -= 1;
+  if (bossDebuff('void')) h -= 1;
+  if (bossDebuff('mirror')) { w = Math.min(w, 2); h = Math.min(h, 2); }
+  return [Math.max(0, w), Math.max(0, h)];
+}
+
+function cardArea(c, r, c0) {
+  const rg = parseRange(cdef(c).range);
+  if (rg.kind !== 'area') return null;
+  let w = rg.w, h = rg.h;
+  if (rg.mode !== 'burncell') { [w, h] = adjRange(w, h); }
+  else { [w, h] = adjRange(w, h); }
+  if (w <= 0 || h <= 0) return { cells: [], w: w, h: h };
+  let cells = areaCells(w, h, r, c0);
+  if (rg.exclCenter) cells = cells.filter(([rr, cc]) => !(rr === r && cc === c0));
+  return { cells: cells, w: w, h: h };
+}
+
+function monstersInCells(cells) {
+  const out = [];
+  for (const [r, c] of cells) { const u = unitAt(r, c); if (u && !u.isPlayer && u.hp > 0) out.push(u); }
+  return out;
+}
+
+/* 通用：攻击牌的条件加成（第一张攻击牌 / 易伤 / 诅咒） */
+function atkCond(target) {
+  let c = 0;
+  if (B.cur.atkFirst) {
+    if (hasRelic('R05')) c += 2;
+    if (hasRelic('R38')) c += 3;
+    if (hasRelic('R96')) c += 3;
+    if (hasPower(64)) c += powerUp(64) ? 6 : 4;
+  }
+  if (target && target.vuln > 0) {
+    if (hasRelic('R44')) c += 2;
+    if (hasRelic('R78')) c += 3;
+  }
+  if (hasRelic('R153')) c += Math.min(3, curseCount());
+  return c;
+}
+
+function atkHit(target, base, opt) {
+  opt = opt || {};
+  const cond = (opt.cond || 0) + atkCond(target);
+  return hitMonster(target, base, { attack: true, src: B.p, cond: cond, fixed: !!opt.fixed });
+}
+function aoeHit(cells, base, opt) {
+  opt = opt || {};
+  const ms = monstersInCells(cells);
+  for (const m of ms) { if (m.hp <= 0) continue; atkHit(m, base, opt); }
+  return ms;
+}
+function bounceHit(cells, times, base, opt) {
+  opt = opt || {};
+  for (let i = 0; i < times; i++) {
+    const ms = monstersInCells(cells);
+    if (!ms.length) break;
+    atkHit(pick(ms), base, opt);
+  }
+}
+function allMonsters() { return aliveMs(); }
+function putBurnCell(r, c, n) { placeBurn(r, c, n, {}); }
+function cellBurn(r, c) { return (inb(r, c) && B.burn[r][c]) || 0; }
+function crossCells(r, c) { return [[r, c], [r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]].filter(([a, b]) => inb(a, b)); }
+function adjacent4(r, c) { return [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]].filter(([a, b]) => inb(a, b)); }
+
+/* 是否可以打出 */
+function canPlayCard(c) {
+  if (!B || B.pending) return false;
+  const d = cdef(c);
+  if (!d || d.type === 'curse') return false;
+  if (cardCost(c) > B.energy) return false;
+  // 每回合出牌上限
+  let limit = 99;
+  if (G.deck.some(x => cdef(x).id === 'C05')) limit = Math.min(limit, 3);
+  if (bossDebuff('final')) limit = Math.min(limit, 3);
+  if ((B.turn_flags.played || 0) >= limit) return false;
+  return true;
+}
+
+/* 出牌主入口。r,col 为基准格（自身牌忽略）。返回 true/false */
+function playCard(uid, r, col) {
+  if (!B || B.pending) return false;
+  const c = B.hand.find(x => x.uid === uid);
+  if (!c) return false;
+  const d = cdef(c);
+  if (d.type === 'curse') return false;
+  if (!canPlayCard(c)) return false;
+  const rg = parseRange(d.range);
+  let target = null;
+  if (rg.kind === 'area') {
+    if (!inb(r, col)) return false;
+    if (rg.mode === 'burncell' && !(B.burn[r][col] > 0)) return false;
+    if (rg.mode === '单体') {
+      const u = unitAt(r, col);
+      if (!u || u.isPlayer) return false;
+      target = u;
+    }
+  }
+  flushFloats();
+  // 费用
+  const cost = cardModCost(c);
+  // 记录/消耗费用修正
+  if (d.type === 'attack') {
+    if (hasRelic('R30')) B.flags.r30 = true;
+    if (B.nextAttackReduce) B.nextAttackReduce = 0;
+  }
+  if (d.type === 'skill' && B.nextSkillReduce) B.nextSkillReduce = 0;
+  if (B.costReduceAll) B.costReduceAll = 0;
+  B.energy -= cost;
+  B.energySpentThisTurn = (B.energySpentThisTurn || 0) + cost;
+  B.turn_flags.energySpent = (B.turn_flags.energySpent || 0) + cost;
+  B.turn_flags.played = (B.turn_flags.played || 0) + 1;
+  B.cur.burnBonus = false;
+  B.cur.atkFirst = false;
+
+  // 从手牌移出
+  B.hand = B.hand.filter(x => x !== c);
+  const isPower = d.type === 'power';
+  const isAttack = d.type === 'attack';
+  const isSkill = d.type === 'skill';
+  if (isPower) {
+    B.powers.push(d.id); if (c.up) B.powerUps[d.id] = 1;
+  } else {
+    // 先拿在手边，效果结算完再进弃牌堆（除消耗牌）
+    B.playing = c;
+  }
+  if (isAttack && !B.turn_flags.usedAttack) { B.turn_flags.usedAttack = true; B.cur.atkFirst = true; }
+
+  // "每当打出" 类效果
+  onPlayTriggers(c, d, cost);
+
+  // 卡牌效果
+  let exhausted = false;
+  const u = c.up ? 1 : 0;
+  const ctx = { r: r, c: col, u: u, target: target, rg: rg, card: c };
+
+  CARD_FX[d.id] && CARD_FX[d.id](ctx);
+
+  // 结算后：消耗牌 / 能力牌
+  if (B.playing === c) {
+    B.playing = null;
+    if (CARD_EXHAUST[d.id] || (d.id === 59)) { B.exhaust.push(c); B.exhaustCount = (B.exhaustCount || 0) + 1; onExhaustTriggers(); }
+    else B.discard.push(c);
+  }
+  // 73/98 每出牌放燃烧
+  if (hasPower(73) && !B.pending) { randomEmptyBurn(1, {}); }
+  if (hasRelic('R98')) { randomEmptyBurn(1, { noRelic: true }); }
+  // 贪婪 Boss 减益
+  if (bossDebuff('greed')) loseHp(1);
+  // C02 魔术师：每打能力牌失去2生命
+  if (isPower && G.deck.some(x => cdef(x).id === 'C02')) loseHp(2);
+  // 能力牌：覆甲之心等在打出时立即生效？(70是回合开始生效)
+  // C22 世界：本回合结束请求
+  if (B.turn_flags.endTurnReq && !B.pending) { B.turn_flags.endTurnReq = false; endTurn(); }
+  flushFloats();
+  if (!B) return true;
+  if (B.over || B.dead) return true;
+  if (!B.pending) checkBattleEnd();
+  if (!B) return true;
+  return true;
+}
+
+const CARD_EXHAUST = { 59: true, 81: true, 83: true };
+
+function onExhaustTriggers() {
+  if (hasPower(69)) { gainBlock(powerUp(69) ? 3 : 2, { noBlockRelic: true }); drawCards(1); }
+}
+
+function onPlayTriggers(c, d, cost) {
+  const ty = d.type;
+  // 每回合第一次攻击牌
+  if (ty === 'attack' && !B.turn_flags.firstAttackPlayed) {
+    B.turn_flags.firstAttackPlayed = true;
+    if (hasRelic('R58')) B.p.strTurn += 1;
+    if (hasRelic('R128')) { B.p.strTurn += 1; B.turn_flags.r128 = true; }
+    if (hasRelic('R90')) B.nextAttackReduce = 1;
+    if (hasRelic('R52')) B.nextSkillReduce = 1;
+    if (hasRelic('R100')) { loseHp(2); B.energy += 1; }
+    if (hasRelic('R05') || hasRelic('R38') || hasRelic('R96')) { /* 伤害在 atkCond */ }
+    if (hasRelic('R09')) gainBlock(1, { noBlockRelic: true });
+    if (hasRelic('R85')) gainBlock(1, { noBlockRelic: true });
+  }
+  if (ty === 'attack' && hasRelic('R85')) gainBlock(1, { noBlockRelic: true });
+  // 每回合第一次技能牌
+  if (ty === 'skill' && !B.turn_flags.firstSkillPlayed) {
+    B.turn_flags.firstSkillPlayed = true;
+    if (hasRelic('R23')) gainBlock(1, { noBlockRelic: true });
+    if (hasRelic('R84')) drawCards(2);
+    if (hasRelic('R140')) drawCards(1);
+  }
+  // 费用相关
+  if (!B.turn_flags.first1 && cost === 1) { B.turn_flags.first1 = true; if (hasRelic('R150')) gainBlock(1, { noBlockRelic: true }); if (hasRelic('R120')) { if (rnd() < 0.5) drawCards(1); else gainBlock(1, { noBlockRelic: true }); } }
+  if (cost === 2) {
+    if (hasRelic('R125') && !B.flags.r125) { B.flags.r125 = true; B.energy += cost; }
+    if (!B.turn_flags.first2) { B.turn_flags.first2 = true; if (hasRelic('R147')) gainBlock(1, { noBlockRelic: true }); }
+  }
+  if (cost === 3) {
+    if (hasRelic('R77') && !B.flags.r77) { B.flags.r77 = true; B.energy += cost; drawCards(2); }
+    if (!B.turn_flags.first3) { B.turn_flags.first3 = true; if (hasRelic('R112')) { B.p.armorGain += 1; drawCards(1); } }
+  }
+  if (cost === 0 && !B.turn_flags.first0) { B.turn_flags.first0 = true; if (hasRelic('R48')) drawCards(1); }
+  if (ty === 'attack' && hasRelic('R100') && !B.turn_flags.firstAttackPlayed) { /* handled */ }
+}
+
+function randomEmptyBurn(n, o) {
+  const cells = [];
+  for (let r = 0; r < GRID; r++) for (let c = 0; c < GRID; c++) if (emptyCell(r, c)) cells.push([r, c]);
+  if (!cells.length) return;
+  const [r, c] = pick(cells);
+  placeBurn(r, c, n, o || {});
+}
+
+/* 出牌后 攻击牌命中触发（每回合第一次攻击牌命中后）：R45 抽1、R16 每场第一次攻击牌命中后抽1、R19 每回合第一张攻击牌命中给易伤、R88、R95? */
+function onAttackHit(target) {
+  if (!target || target.hp <= 0 && target._hit) { /* even if dead, effects below may still apply */ }
+  if (hasRelic('R19') && !B.turn_flags.r19) { B.turn_flags.r19 = true; if (target && target.hp > 0) applyStatus(target, 'vuln', 1, { fromPlayer: true }); }
+  if (hasRelic('R45') && !B.turn_flags.r45) { B.turn_flags.r45 = true; drawCards(1); }
+  if (hasRelic('R16') && !B.flags.r16) { B.flags.r16 = true; drawCards(1); }
+  if (hasRelic('R88') && !B.turn_flags.r88) { B.turn_flags.r88 = true; if (target && target.hp > 0) applyStatus(target, 'weak', 1, { fromPlayer: true }); }
+  if (hasRelic('R95')) { /* 巨人之力：最大生命+12；战斗开始力量1 — 处理在别处 */ }
+}
+
+/* ------------------------------ 83 张卡的效果 ------------------------------ */
+const CARD_FX = {};
+function up(u, a, b) { return u ? b : a; }
+
+CARD_FX[1] = function (o) { atkHit(o.target, up(o.u, 6, 9)); onAttackHit(o.target); };
+CARD_FX[2] = function (o) { atkHit(o.target, up(o.u, 5, 8)); onAttackHit(o.target); const L = cellBurn(o.r, o.c); if (L > 0 && o.target.hp > 0) { hitMonster(o.target, L, { fixed: true, burn: true }); if (o.u) placeBurn(o.r, o.c, 1, {}); } };
+CARD_FX[3] = function (o) { atkHit(o.target, up(o.u, 9, 15)); onAttackHit(o.target); };
+CARD_FX[4] = function (o) { const a = cardArea(o.card, o.r, o.c); aoeHit(a.cells, up(o.u, 6, 8)); };
+CARD_FX[5] = function (o) { const n = up(o.u, 2, 3), d = up(o.u, 3, 4); for (let i = 0; i < n; i++) { if (o.target.hp > 0) { atkHit(o.target, d); onAttackHit(o.target); } } };
+CARD_FX[6] = function (o) { atkHit(o.target, up(o.u, 4, 6)); onAttackHit(o.target); placeBurn(o.r, o.c, up(o.u, 2, 3), {}); };
+CARD_FX[7] = function (o) { let cond = 0; if (o.target.vuln > 0) cond += up(o.u, 5, 7); atkHit(o.target, up(o.u, 5, 7), { cond: cond }); onAttackHit(o.target); };
+CARD_FX[8] = function (o) { atkHit(o.target, up(o.u, 5, 8)); onAttackHit(o.target); const L = cellBurn(o.r, o.c); if (L > 0) { const m = up(o.u, 1, 2); if (o.target.hp > 0) hitMonster(o.target, Math.floor(L * m), { fixed: true, burn: true }); B.burn[o.r][o.c] = 0; } };
+CARD_FX[9] = function (o) { let cond = (B.turn_flags.moved ? up(o.u, 3, 5) : 0); atkHit(o.target, up(o.u, 5, 8), { cond: cond }); onAttackHit(o.target); };
+CARD_FX[10] = function (o) { const a = cardArea(o.card, o.r, o.c); atkHit(o.target, 5); onAttackHit(o.target); bounceHit(a.cells, up(o.u, 1, 2), up(o.u, 3, 4)); };
+CARD_FX[11] = function (o) { const a = cardArea(o.card, o.r, o.c); aoeHit(a.cells, up(o.u, 9, 12)); };
+CARD_FX[12] = function (o) { atkHit(o.target, up(o.u, 6, 8)); onAttackHit(o.target); if (o.target.hp > 0) applyStatus(o.target, 'burn', up(o.u, 2, 3), { fromPlayer: true }); };
+CARD_FX[13] = function (o) { const a = cardArea(o.card, o.r, o.c); aoeHit(a.cells, up(o.u, 6, 9)); };
+CARD_FX[14] = function (o) { const a = cardArea(o.card, o.r, o.c); const d = up(o.u, 4, 5); const ms = monstersInCells(a.cells); for (let k = 0; k < 2; k++) for (const m of ms) if (m.hp > 0) atkHit(m, d); };
+CARD_FX[15] = function (o) { atkHit(o.target, up(o.u, 4, 6)); onAttackHit(o.target); B.p.movesLeft += up(o.u, 1, 2); };
+CARD_FX[16] = function (o) { atkHit(o.target, up(o.u, 11, 14)); onAttackHit(o.target); placeBurn(o.r, o.c, up(o.u, 2, 3), {}); };
+CARD_FX[17] = function (o) { const a = cardArea(o.card, o.r, o.c); aoeHit(a.cells, up(o.u, 5, 7)); placeBurn(o.r, o.c, up(o.u, 2, 3), {}); };
+CARD_FX[18] = function (o) { let cond = (B.turn_flags.moved ? up(o.u, 4, 7) : 0); atkHit(o.target, up(o.u, 4, 6), { cond: cond }); onAttackHit(o.target); };
+CARD_FX[19] = function (o) { const a = cardArea(o.card, o.r, o.c); bounceHit(a.cells, up(o.u, 3, 4), up(o.u, 3, 5)); };
+CARD_FX[20] = function (o) {
+  atkHit(o.target, up(o.u, 8, 11)); onAttackHit(o.target);
+  if (o.target.hp > 0 && B.hand.length) {
+    B.pending = { kind: 'exhaustFromHand', prompt: '选择 1 张手牌消耗', after: function (ch) { if (ch && o.target.hp > 0) { atkHit(o.target, up(o.u, 6, 8)); } } };
+  }
+};
+CARD_FX[21] = function (o) { atkHit(o.target, up(o.u, 6, 9)); onAttackHit(o.target); if (B.turn_flags.moved) drawCards(up(o.u, 1, 2)); };
+CARD_FX[22] = function (o) { atkHit(o.target, up(o.u, 7, 10)); onAttackHit(o.target); const n = up(o.u, 2, 3); for (const [r, c] of crossCells(o.r, o.c)) placeBurn(r, c, n, {}); };
+CARD_FX[23] = function (o) { const d = up(o.u, 3, 4); let n = 3; if (o.target.vuln > 0) n = up(o.u, 4, 5); for (let i = 0; i < n; i++) { if (o.target.hp > 0) { atkHit(o.target, d); onAttackHit(o.target); } } };
+CARD_FX[24] = function (o) { const a = cardArea(o.card, o.r, o.c); bounceHit(a.cells, up(o.u, 4, 5), up(o.u, 6, 7)); };
+CARD_FX[25] = function (o) { const a = cardArea(o.card, o.r, o.c); aoeHit(a.cells, up(o.u, 20, 29)); };
+CARD_FX[26] = function (o) { const a = cardArea(o.card, o.r, o.c); aoeHit(a.cells, up(o.u, 9, 16)); };
+CARD_FX[27] = function (o) { const a = cardArea(o.card, o.r, o.c); aoeHit(a.cells, up(o.u, 12, 20)); heal(up(o.u, 3, 6)); };
+CARD_FX[28] = function (o) { atkHit(o.target, up(o.u, 24, 30)); onAttackHit(o.target); if (o.target.hp > 0) applyStatus(o.target, 'vuln', up(o.u, 3, 4), { fromPlayer: true }); };
+CARD_FX[29] = function (o) { const a = cardArea(o.card, o.r, o.c); const ex = B.exhaustCount || 0; aoeHit(a.cells, up(o.u, 10, 15) + ex * up(o.u, 3, 5)); };
+CARD_FX[30] = function (o) {
+  const a = cardArea(o.card, o.r, o.c);
+  const m = up(o.u, 2, 3);
+  for (const [r, c] of a.cells) {
+    const L = B.burn[r][c]; if (!L) continue;
+    const u = unitAt(r, c);
+    if (u && !u.isPlayer && u.hp > 0) hitMonster(u, L * m, { fixed: true, burn: true });
+    B.burn[r][c] = 0;
+  }
+};
+CARD_FX[31] = function (o) { gainBlock(up(o.u, 5, 8)); };
+CARD_FX[32] = function (o) { placeBurn(o.r, o.c, up(o.u, 3, 5), {}); };
+CARD_FX[33] = function (o) { gainBlock(up(o.u, 8, 11)); };
+CARD_FX[34] = function (o) { B.p.armorGain += up(o.u, 4, 6); placeBurn(B.p.pos[0], B.p.pos[1], 1, {}); };
+CARD_FX[35] = function (o) { B.p.movesLeft += up(o.u, 1, 2); };
+CARD_FX[36] = function (o) { drawCards(up(o.u, 2, 3)); };
+CARD_FX[37] = function (o) { placeBurn(o.r, o.c, up(o.u, 3, 5), {}); drawCards(up(o.u, 1, 2)); };
+CARD_FX[38] = function (o) { placeBurn(o.r, o.c, up(o.u, 3, 5), {}); };
+CARD_FX[39] = function (o) { if (B.p.noMove || !reachable(B.p.pos, 'king').length) return; B.pending = { kind: 'move', free: true, moveType: 'king', after: function () { } }; };
+CARD_FX[40] = function (o) { B.p.armorGain += up(o.u, 3, 5); drawCards(1); };
+CARD_FX[41] = function (o) { const a = cardArea(o.card, o.r, o.c); const n = up(o.u, 2, 3); for (const [r, c] of a.cells) placeBurn(r, c, n, {}); };
+CARD_FX[42] = function (o) {
+  gainBlock(up(o.u, 2, 3));
+  if (anyBurn()) { if (o.u) gainBlock(Math.floor(burnTotal() / 2) * 3); else gainBlock(2); }
+};
+CARD_FX[43] = function (o) { const a = cardArea(o.card, o.r, o.c); const n = up(o.u, 2, 3); for (const [r, c] of a.cells) placeBurn(r, c, n, {}); };
+CARD_FX[44] = function (o) { const L = B.burn[o.r][o.c] || 0; if (L > 0) B.burn[o.r][o.c] = L * 2; };
+CARD_FX[45] = function (o) { B.p.moveType = 'queen'; if (o.u) B.p.movesLeft += 1; };
+CARD_FX[46] = function (o) { B.p.movesLeft += up(o.u, 2, 3); };
+CARD_FX[47] = function (o) { B.p.armorGain += up(o.u, 9, 13); };
+CARD_FX[48] = function (o) {
+  gainBlock(up(o.u, 8, 11));
+  const L = B.burn[o.r][o.c] || 0;
+  if (L > 0) {
+    const u = unitAt(o.r, o.c);
+    if (u) { if (u.isPlayer) hitPlayer(L, { fixed: true, burn: true }); else hitMonster(u, L, { fixed: true, burn: true }); }
+    B.burn[o.r][o.c] = Math.max(0, B.burn[o.r][o.c] - 1);
+  }
+};
+CARD_FX[49] = function (o) { let total = 0; for (let r = 0; r < GRID; r++) for (let c = 0; c < GRID; c++) { total += B.burn[r][c] || 0; B.burn[r][c] = 0; } if (total > 0) B.burn[o.r][o.c] = total; };
+CARD_FX[50] = function (o) { gainBlock(up(o.u, 5, 8)); B.turn_flags.fireShield = up(o.u, 3, 5); };
+CARD_FX[51] = function (o) { B.turn_flags.charm = true; };
+CARD_FX[52] = function (o) {
+  drawCards(up(o.u, 2, 3));
+  if (B.hand.length) B.pending = { kind: 'exhaustFromHand', prompt: '选择 1 张手牌消耗', after: function () { } };
+};
+CARD_FX[53] = function (o) { const after = function () { gainBlock(up(o.u, 4, 7)); }; if (B.p.noMove || !reachable(B.p.pos, 'king').length) { after(); return; } B.pending = { kind: 'move', free: true, moveType: 'king', after: after }; };
+CARD_FX[54] = function (o) { B.p.armorGain += 3; B.cur.reheat = up(o.u, 1, 2); };
+CARD_FX[55] = function (o) { const a = cardArea(o.card, o.r, o.c); const n = up(o.u, 2, 3); for (const [r, c] of a.cells) placeBurn(r, c, n, {}); };
+CARD_FX[56] = function (o) { B.cur.fireDance = 1; };
+CARD_FX[57] = function (o) { gainBlock(up(o.u, 10, 14)); B.flags.burnImmune = true; };
+CARD_FX[58] = function (o) { const a = cardArea(o.card, o.r, o.c); const n = up(o.u, 5, 7); for (const [r, c] of a.cells) placeBurn(r, c, n, {}); };
+CARD_FX[59] = function (o) { heal(up(o.u, 6, 12)); };
+CARD_FX[60] = function (o) { gainBlock(up(o.u, 8, 10)); const n = up(o.u, 1, 2); for (let r = 0; r < GRID; r++) for (let c = 0; c < GRID; c++) if (B.burn[r][c] > 0) B.burn[r][c] += n; };
+CARD_FX[61] = function (o) { B.p.armorGain += up(o.u, 3, 5); };
+CARD_FX[62] = function (o) { /* 能力：在 placeBurn 里查 hasPower */ };
+CARD_FX[63] = function (o) { /* 能力：burnBonus */ };
+CARD_FX[64] = function (o) { /* 能力：atkCond */ };
+CARD_FX[65] = function (o) { if (o.u) B.flags.burnImmune = true; else B.flags.burnHalf = true; };
+CARD_FX[66] = function (o) { /* 能力：endTurnEffects */ };
+CARD_FX[67] = function (o) { /* 能力：startPlayerTurn */ };
+CARD_FX[68] = function (o) { /* 能力：endTurnEffects */ };
+CARD_FX[69] = function (o) { /* 能力：onExhaustTriggers */ };
+CARD_FX[70] = function (o) { /* 能力：startPlayerTurn */ };
+CARD_FX[71] = function (o) { /* 能力：burnBonus + noDecay */ };
+CARD_FX[72] = function (o) { /* 能力：endTurnEffects */ };
+CARD_FX[73] = function (o) { /* 能力：playCard */ };
+CARD_FX[74] = function (o) { /* 能力：startPlayerTurn 不清空护甲 */ };
+CARD_FX[75] = function (o) { /* 能力：computeMoves */ };
+CARD_FX[76] = function (o) { atkHit(o.target, up(o.u, 5, 8)); onAttackHit(o.target); if (o.target.hp > 0) applyStatus(o.target, 'weak', up(o.u, 2, 3), { fromPlayer: true }); };
+CARD_FX[77] = function (o) { const a = cardArea(o.card, o.r, o.c); const ms = monstersInCells(a.cells); for (const m of ms) { if (m.hp <= 0) continue; atkHit(m, up(o.u, 5, 7)); onAttackHit(m); if (m.hp > 0) applyStatus(m, 'weak', 2, { fromPlayer: true }); } };
+CARD_FX[78] = function (o) { const d = up(o.u, 4, 5); const extra = up(o.u, 5, 7); let hits = 2; for (let i = 0; i < hits; i++) if (o.target.hp > 0) atkHit(o.target, d); if (o.target.vuln < 0) { } if (o.target.weak > 0) { } if (o.target.hp > 0 && o.target.weak > 0) atkHit(o.target, extra, { cond: 0 }); };
+CARD_FX[79] = function (o) { if (o.target.hp > 0) applyStatus(o.target, 'weak', up(o.u, 2, 3), { fromPlayer: true }); drawCards(1); };
+CARD_FX[80] = function (o) { const a = cardArea(o.card, o.r, o.c); const ms = monstersInCells(a.cells); for (const m of ms) if (m.hp > 0) applyStatus(m, 'weak', up(o.u, 2, 3), { fromPlayer: true }); };
+CARD_FX[81] = function (o) { B.energy += up(o.u, 1, 2); };
+CARD_FX[82] = function (o) { B.energy += 2; drawCards(up(o.u, 1, 2)); };
+CARD_FX[83] = function (o) { B.energy += up(o.u, 2, 3); loseHp(3); };
+
+/* 处理 pending（供 UI / 测试用） */
+function resolvePendingMove(r, c) {
+  if (!B || !B.pending || B.pending.kind !== 'move') return false;
+  const pd = B.pending;
+  const ok = movePlayerTo(r, c, { free: true, moveType: pd.moveType || B.p.moveType, force: false });
+  if (!ok) return false;
+  B.pending = null;
+  if (pd.after) pd.after();
+  if (B.turn_flags.endTurnReq && !B.pending) { B.turn_flags.endTurnReq = false; endTurn(); }
+  flushFloats();
+  return true;
+}
+function resolvePendingHand(uid) {
+  if (!B || !B.pending || B.pending.kind !== 'exhaustFromHand') return false;
+  const pd = B.pending;
+  const ch = B.hand.find(x => x.uid === uid);
+  if (!ch) return false;
+  const d = cdef(ch);
+  B.pending = null;
+  exhaustCard(ch);
+  if (pd.after) pd.after(ch);
+  flushFloats();
+  return true;
+}
+function flushFloats() { if (B && B.floats.length > 400) B.floats = B.floats.slice(-100); }
+</script>
+<script>'use strict';
+/* ==========================================================================
+   棋牌爬塔 · 界面与流程（DOM / 事件 / 商店 / 火堆 / 存档）
+   ========================================================================== */
+var G = null, B = null;
+var UI = { selected: null, hoverCell: null, hoverMonster: null, msg: null, screen: 'main' };
+const SAVE_KEY = 'qipai_pata_v1';
+
+/* ------------------------------ 工具 ------------------------------ */
+function $(id) { return document.getElementById(id); }
+function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function randInt(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+function rndPick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function rndShuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function relicName(id) { const r = RELICDB[id]; return r ? r.name : id; }
+function relicTip(id) { const r = RELICDB[id]; return r ? ('<b>' + esc(r.name) + '</b><br>' + esc(r.effect)) : id; }
+function cardTitle(c) { const d = cdef(c); let s = d.name + (c && c.up ? '+' : ''); if (d.type === 'curse') return s; return s + ' · ' + d.type + ' · ' + (cardCost(c) >= 0 ? cardCost(c) : '-') + '费'; }
+function cardFullEffect(c, up) {
+  const d = cdef(c);
+  const base = d.effect || '', upText = d.upgrade || '';
+  if (!up || !upText) return base;
+  if (/^费用变为\s*\d+。?$/.test(upText.trim())) return base;
+  if (upText.indexOf('其余不变') >= 0) {
+    const b = base.split('；'), u = upText.split('；');
+    const head = u.filter(s => s.indexOf('其余不变') < 0).join('；');
+    const tail = b.slice(1).join('；');
+    return head + (tail ? '；' + tail : '');
+  }
+  return upText;
+}
+function cardDesc(c) {
+  const d = cdef(c);
+  if (d.type === 'curse') { return '<span class="curse">诅咒</span> ' + esc(d.effect); }
+  let s = esc(cardFullEffect(c, c && c.up));
+  s += '<br><span class="rng">范围：' + esc(d.range) + '</span>';
+  return s;
+}
+const TYPE_NAME = { attack: '攻击', skill: '技能', power: '能力', curse: '诅咒' };
+const RAR_NAME = { starter: '初始', common: '普通', uncommon: '罕见', rare: '稀有' };
+
+/* ------------------------------ 新的一局 ------------------------------ */
+function newDeck() {
+  const d = [];
+  for (let i = 0; i < 4; i++) d.push({ uid: ++G.uid, id: 1, up: false });
+  for (let i = 0; i < 4; i++) d.push({ uid: ++G.uid, id: 31, up: false });
+  d.push({ uid: ++G.uid, id: 2, up: false });
+  d.push({ uid: ++G.uid, id: 32, up: false });
+  return d;
+}
+function genNodes(floor) {
+  // 每层 10 节点：战斗 2–4、事件 1–3、商店 1–2、火堆 2–3、精英 1–3（仅层3+，不连续），最后一个必须是火堆
+  const haveElite = floor >= 3;
+  for (let attempt = 0; attempt < 3000; attempt++) {
+    const b = randInt(2, 4), e = randInt(1, 3), s = randInt(1, 2);
+    const el = haveElite ? randInt(1, 3) : 0;
+    const r = 10 - b - e - s - el;
+    if (r < 2 || r > 3) continue;
+    const pool = [];
+    for (let i = 0; i < b; i++) pool.push('battle');
+    for (let i = 0; i < e; i++) pool.push('event');
+    for (let i = 0; i < s; i++) pool.push('shop');
+    for (let i = 0; i < el; i++) pool.push('elite');
+    for (let i = 0; i < r; i++) pool.push('rest');
+    rndShuffle(pool);
+    // 最后一个必须是火堆
+    const lastRest = pool.lastIndexOf('rest');
+    pool.splice(lastRest, 1); pool.push('rest');
+    // 精英不能连续
+    let ok = true;
+    for (let i = 0; i < pool.length - 1; i++) if (pool[i] === 'elite' && pool[i + 1] === 'elite') { ok = false; break; }
+    if (!ok) continue;
+    return pool;
+  }
+  return ['battle', 'event', 'shop', 'battle', 'event', 'rest', 'battle', 'shop', 'event', 'rest'];
+}
+function genBossPool() {
+  const ids = DATA.bosses.map(b => b.id);
+  rndShuffle(ids);
+  return ids.slice(0, 8);
+}
+function newRun() {
+  G = {
+    mode: 'map', floor: 1, nodeIndex: 0, nodes: [], bosses: [], bossId: null,
+    hp: 60, maxHp: 60, gold: 99, deck: [], relics: ['R01'], seenEvents: [], removed: 0,
+    uid: 0, flags: {}, reward: null, event: null, eventBattleBonus: null,
+    shop: null, pendingSelect: null, battleSpec: null, floorMaxHp: 0
+  };
+  G.deck = newDeck();
+  G.bosses = genBossPool();
+  G.nodes = genNodes(1);
+  updateMapBoss();
+  saveRun();
+  UI.screen = 'map'; render();
+}
+function updateMapBoss() { G.bossId = G.bosses[G.floor - 1]; }
+
+/* ------------------------------ 存档 ------------------------------ */
+function saveRun() {
+  if (!G || G.mode === 'dead' || G.mode === 'win') { try { localStorage.removeItem(SAVE_KEY); } catch (e) { } return; }
+  try {
+    const copy = JSON.parse(JSON.stringify(G));
+    localStorage.setItem(SAVE_KEY, JSON.stringify(copy));
+  } catch (e) { }
+}
+window.saveRun = saveRun;
+window.gameOver = function () { UI.screen = 'dead'; render(); };
+function hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } }
+function loadRun() {
+  try {
+    const s = localStorage.getItem(SAVE_KEY);
+    if (!s) return false;
+    const g = JSON.parse(s);
+    G = g;
+    if (G.mode === 'battle' && G.battleSpec) {
+      // 回到该场战斗开头
+      B = null;
+      startBattle(G.battleSpec);
+      UI.screen = 'battle';
+    } else {
+      UI.screen = G.mode || 'map';
+    }
+    if (!G.flags) G.flags = {};
+    render();
+    return true;
+  } catch (e) { return false; }
+}
+
+/* ------------------------------ 节点流程 ------------------------------ */
+function enterNode() {
+  if (G.nodeIndex >= 10) { startBoss(); return; }
+  const t = G.nodes[G.nodeIndex];
+  G.mode = 'map';
+  saveRun();
+  UI.screen = 'map';
+  render();
+}
+function nodeLabel(t) { return NODE_NAMES[t] || t; }
+function nodeIcon(t) { return { battle: '⚔', elite: '☠', event: '?', shop: '¥', rest: '🔥', boss: '♛' }[t] || '·'; }
+
+function enterNodeType(t) {
+  G.battleSpec = null;
+  G.lastFloorHeal = 0;
+  if (t === 'battle') { startBattle({ type: 'battle' }); UI.screen = 'battle'; G.battleSpec = { type: 'battle' }; saveRun(); render(); }
+  else if (t === 'elite') { startBattle({ type: 'elite', elite: true }); UI.screen = 'battle'; G.battleSpec = { type: 'elite', elite: true }; saveRun(); render(); }
+  else if (t === 'event') { openEvent(); }
+  else if (t === 'shop') { openShop(); }
+  else if (t === 'rest') { openRest(); }
+}
+function startBoss() {
+  G.battleSpec = { type: 'boss', bossId: G.bossId };
+  startBattle(G.battleSpec);
+  UI.screen = 'battle';
+  saveRun(); render();
+}
+function afterNodeDone() {
+  // 推进到下一个节点
+  G.battleSpec = null;
+  G.nodeIndex++;
+  if (G.nodeIndex >= 10) { G.mode = 'map'; saveRun(); UI.screen = 'map'; render(); return; }
+  G.mode = 'map';
+  saveRun();
+  UI.screen = 'map'; render();
+}
+
+/* ------------------------------ 奖励 ------------------------------ */
+function weightedRarity(weights) {
+  const tot = weights.reduce((a, b) => a + b.w, 0);
+  let r = Math.random() * tot;
+  for (const x of weights) { r -= x.w; if (r < 0) return x.k; }
+  return weights[0].k;
+}
+function cardsOfRarity(rar) { return DATA.cards.filter(c => c.rarity === rar && c.rarity !== 'starter'); }
+function randomCard(rar) { const pool = cardsOfRarity(rar); return rndPick(pool); }
+function randomRelicFromTiers(tiers) {
+  const pool = DATA.relics.filter(r => tiers.indexOf(r.tier) >= 0 && G.relics.indexOf(r.id) < 0 && !['event', 'boss'].includes(r.tier) || (tiers.indexOf('boss') >= 0 && r.tier === 'boss' && !G.relics.includes(r.id)));
+  const ps = DATA.relics.filter(r => tiers.indexOf(r.tier) >= 0 && G.relics.indexOf(r.id) < 0);
+  if (!ps.length) return null;
+  return rndPick(ps);
+}
+function addRelic(id) { if (!G.relics.includes(id)) { G.relics.push(id); } }
+function addCurseRandom(n) {
+  const ids = DATA.curses.map(c => c.id);
+  for (let i = 0; i < n; i++) { const id = rndPick(ids); G.deck.push({ uid: ++G.uid, id: id, up: false }); }
+}
+function addRandomCard(rar) {
+  // rar: undefined(随机) / common / uncommon / rare
+  let id;
+  if (rar) id = randomCard(rar);
+  else { id = randomCard(weightedRarity([{ k: 'common', w: 50 }, { k: 'uncommon', w: 35 }, { k: 'rare', w: 15 }])); }
+  G.deck.push({ uid: ++G.uid, id: id.id, up: false });
+  return id;
+}
+function prepareRewards() {
+  if (!G) return;
+  const kind = G.battleSpec && G.battleSpec.type || 'battle';
+  G.reward = { gold: 0, kind: kind, cardChoices: [], cardsTaken: false, relics: [], bossRelics: [], bossRelicTaken: false, bonus: [], nextFloor: false };
+  // 金币
+  let gold = 0;
+  if (kind === 'battle') gold = randInt(10, 20);
+  else if (kind === 'elite') gold = randInt(25, 35);
+  else if (kind === 'boss') gold = randInt(95, 105);
+  G.gold += gold; G.reward.gold = gold;
+  // 卡牌 3 选 1
+  let wmap;
+  if (kind === 'battle') wmap = [{ k: 'common', w: 60 }, { k: 'uncommon', w: 35 }, { k: 'rare', w: 5 }];
+  else if (kind === 'elite') wmap = [{ k: 'common', w: 45 }, { k: 'uncommon', w: 40 }, { k: 'rare', w: 15 }];
+  else wmap = [{ k: 'uncommon', w: 40 }, { k: 'rare', w: 60 }];
+  const used = {};
+  for (let i = 0; i < 3; i++) {
+    let tries = 0, cc = null;
+    while (tries++ < 40) {
+      const rar = weightedRarity(wmap);
+      const pool = cardsOfRarity(rar).filter(c => !used[c.id]);
+      if (!pool.length) continue;
+      cc = rndPick(pool); used[cc.id] = 1; break;
+    }
+    if (cc) G.reward.cardChoices.push(cc.id);
+  }
+  // 遗物
+  if (kind === 'elite') {
+    const tier = weightedRarity([{ k: 'common', w: 60 }, { k: 'uncommon', w: 30 }, { k: 'rare', w: 10 }]);
+    const r = randomRelicFromTiers([tier]);
+    if (r) { addRelic(r.id); G.reward.relics.push(r.id); }
+  }
+  if (kind === 'boss') {
+    // Boss 遗物 3 选 1
+    const bossPool = DATA.relics.filter(r => r.tier === 'boss' && !G.relics.includes(r.id));
+    rndShuffle(bossPool);
+    G.reward.bossRelics = bossPool.slice(0, 3).map(r => r.id);
+    // 额外 1 件罕见/稀有
+    const extraTier = Math.random() < 0.75 ? 'uncommon' : 'rare';
+    const er = randomRelicFromTiers([extraTier]);
+    if (er) { addRelic(er.id); G.reward.relics.push(er.id); }
+  }
+  // 事件战斗奖励
+  if (G.eventBattleBonus && G.eventBattleBonus.length) {
+    G.reward.eventBonus = G.eventBattleBonus.slice();
+    G.eventBattleBonus = null;
+  }
+  G.mode = 'reward';
+  UI.screen = 'reward';
+  saveRun();
+}
+
+/* ------------------------------ 事件 ------------------------------ */
+function eventAllowed(e) {
+  if (G.seenEvents.indexOf(e.id) >= 0) return false;
+  const c = (e.cond || '无').trim();
+  if (c === '无') return true;
+  const parts = c.split(/[，,]/).map(s => s.trim());
+  for (const p of parts) {
+    let m;
+    if ((m = p.match(/^第\s*(\d+)\s*层起$/))) { if (G.floor < +m[1]) return false; }
+    else if ((m = p.match(/^第\s*(\d+)\s*层$/))) { if (G.floor !== +m[1]) return false; }
+    else if ((m = p.match(/^生命\s*≤\s*(\d+)%$/))) { if (G.hp / G.maxHp * 100 > +m[1] + 0.001) return false; }
+    else if ((m = p.match(/^生命\s*≥\s*(\d+)%$/))) { if (G.hp / G.maxHp * 100 < +m[1] - 0.001) return false; }
+    else if ((m = p.match(/^金币\s*≥\s*(\d+)$/))) { if (G.gold < +m[1]) return false; }
+    else if ((m = p.match(/^金币\s*≤\s*(\d+)$/))) { if (G.gold > +m[1]) return false; }
+    else if ((m = p.match(/^卡组\s*≥\s*(\d+)\s*张$/))) { if (G.deck.length < +m[1]) return false; }
+    else if ((m = p.match(/^卡组\s*≤\s*(\d+)\s*张$/))) { if (G.deck.length > +m[1]) return false; }
+  }
+  return true;
+}
+function openEvent() {
+  let cands = DATA.events.filter(eventAllowed);
+  if (!cands.length) cands = DATA.events.filter(e => (e.cond || '无').trim() === '无' && G.seenEvents.indexOf(e.id) < 0);
+  if (!cands.length) { G.mode = 'map'; UI.screen = 'map'; render(); return; }
+  const ev = rndPick(cands);
+  G.seenEvents.push(ev.id);
+  G.event = ev; G.mode = 'event'; UI.screen = 'event';
+  G.eventResult = null;
+  saveRun(); render();
+}
+function eventChoose(idx) {
+  const ev = G.event;
+  const choice = ev.choices[idx];
+  let parts = choice.split('→');
+  let label = parts[0].trim();
+  let effect = parts.length > 1 ? parts[1].trim() : '';
+  G.eventResult = { label: label, lines: [] };
+  // 骰子类
+  if (ev.id === 'E23') {
+    G.gold -= 20;
+    const r = randInt(1, 6);
+    if (r <= 2) G.eventResult.lines.push('掷出 ' + r + '：输光了。');
+    else if (r <= 4) { G.gold += 20; G.eventResult.lines.push('掷出 ' + r + '：返还 20 金币。'); }
+    else { G.gold += 40; G.eventResult.lines.push('掷出 ' + r + '：获得 40 金币。'); }
+    render(); return;
+  }
+  if (ev.id === 'E46') {
+    const r = randInt(1, 6);
+    if (r <= 2) { const rr = randomRelicFromTiers(['rare']); if (rr) { addRelic(rr.id); G.eventResult.lines.push('掷出 ' + r + '：获得遗物 ' + rr.name + '。'); } }
+    else if (r <= 4) { const c = addRandomCard('rare'); G.eventResult.lines.push('掷出 ' + r + '：获得稀有牌 ' + c.name + '。'); }
+    else { G.hp = Math.max(1, G.hp - 8); G.eventResult.lines.push('掷出 ' + r + '：失去 8 点生命。'); }
+    render(); return;
+  }
+  // 战斗事件
+  if (effect.indexOf('进入一场') >= 0) {
+    const isElite = effect.indexOf('精英') >= 0;
+    let bonus = '';
+    const bi = effect.indexOf('胜利后获得');
+    if (bi >= 0) bonus = effect.slice(bi + '胜利后获得'.length).replace(/^\s*/, '');
+    G.eventBattleBonus = bonus ? [bonus] : null;
+    G.eventResult = null;
+    closeEventThen(function () {
+      G.battleSpec = isElite ? { type: 'elite', elite: true } : { type: 'battle' };
+      startBattle(G.battleSpec);
+      UI.screen = 'battle'; saveRun(); render();
+    });
+    return;
+  }
+  const lines = applyOutcome(effect, { source: 'event' });
+  G.eventResult.lines = lines;
+  saveRun(); render();
+}
+function closeEventThen(fn) {
+  G.event = null; G.eventResult = null; fn();
+}
+/* 事件/奖励效果解析器：返回显示文本数组 */
+function applyOutcome(text, opt) {
+  opt = opt || {};
+  const out = [];
+  if (!text) return out;
+  const clauses = text.split(/[；;]/).map(s => s.trim()).filter(Boolean);
+  for (let raw of clauses) {
+    const subs = raw.split(/[，,]/).map(s => s.trim()).filter(Boolean);
+    for (const s of subs) {
+      let m;
+      if ((m = s.match(/^获得\s*(R\d+)\s*(.*)$/))) { const id = m[1]; if (RELICDB[id]) { addRelic(id); out.push('获得遗物：' + RELICDB[id].name + '。'); } continue; }
+      if ((m = s.match(/^获得\s*(\d+)\s*件随机(普通|罕见|稀有)?遗物$/))) { const tier = m[2] ? ({ 普通: 'common', 罕见: 'uncommon', 稀有: 'rare' })[m[2]] : 'common'; const r = randomRelicFromTiers([tier]); if (r) { addRelic(r.id); out.push('获得遗物：' + r.name + '。'); } continue; }
+      if ((m = s.match(/^获得\s*(\d+)\s*金币$/))) { G.gold += +m[1]; out.push('获得 ' + m[1] + ' 金币。'); continue; }
+      if ((m = s.match(/^失去\s*(\d+)\s*金币$/))) { G.gold = Math.max(0, G.gold - +m[1]); out.push('失去 ' + m[1] + ' 金币。'); continue; }
+      if ((m = s.match(/^支付\s*(\d+)\s*金币$/))) { G.gold = Math.max(0, G.gold - +m[1]); out.push('支付 ' + m[1] + ' 金币。'); continue; }
+      if ((m = s.match(/^失去\s*(\d+)\s*点最大生命$/))) { G.maxHp = Math.max(1, G.maxHp - +m[1]); if (G.hp > G.maxHp) G.hp = G.maxHp; out.push('失去 ' + m[1] + ' 点最大生命。'); continue; }
+      if ((m = s.match(/^失去\s*(\d+)\s*点生命$/))) { G.hp = Math.max(0, G.hp - +m[1]); out.push('失去 ' + m[1] + ' 点生命。'); continue; }
+      if ((m = s.match(/^回复\s*(\d+)\s*点生命$/))) { G.hp = Math.min(G.maxHp, G.hp + +m[1]); out.push('回复 ' + m[1] + ' 点生命。'); continue; }
+      if ((m = s.match(/^回复\s*(\d+)%\s*最大生命$/))) { const n = Math.floor(G.maxHp * +m[1] / 100); G.hp = Math.min(G.maxHp, G.hp + n); out.push('回复 ' + n + ' 点生命。'); continue; }
+      if ((m = s.match(/^获得\s*(\d+)\s*张随机诅咒$/))) { addCurseRandom(+m[1]); out.push('获得 ' + m[1] + ' 张随机诅咒。'); continue; }
+      if ((m = s.match(/^获得\s*(\d+)\s*张随机(普通|罕见|稀有)?牌$/))) { const rar = m[2] ? ({ 普通: 'common', 罕见: 'uncommon', 稀有: 'rare' })[m[2]] : null; const names = []; for (let i = 0; i < +m[1]; i++) { const c = addRandomCard(rar); names.push(c.name); } out.push('获得卡牌：' + names.join('、') + '。'); continue; }
+      if ((m = s.match(/^升级\s*(\d+)\s*张牌$/))) { G.pendingSelect = { kind: 'upgrade', count: +m[1] }; out.push('升级 ' + m[1] + ' 张牌（请选择）。'); continue; }
+      if ((m = s.match(/^删除\s*(\d+)\s*张牌$/))) { G.pendingSelect = { kind: 'remove', count: +m[1] }; out.push('删除 ' + m[1] + ' 张牌（请选择）。'); continue; }
+      if (s === '进入一场普通战斗' || s === '进入一场精英战斗' || s.indexOf('进入一场') === 0) { continue; }
+      if (s.indexOf('胜利后获得') >= 0) { continue; }
+      if (s.indexOf('他分你半壶水') >= 0 || s.indexOf('他送你一张牌') >= 0) continue;
+    }
+  }
+  if (G.hp <= 0 && !opt.noDeath) { G.mode = 'dead'; UI.screen = 'dead'; }
+  return out;
+}
+
+/* ------------------------------ 火堆 ------------------------------ */
+function openRest() { G.mode = 'rest'; UI.screen = 'rest'; G.restDone = false; saveRun(); render(); }
+function restHeal() {
+  if (G.restDone) return;
+  const h = Math.floor(G.maxHp * 0.3);
+  G.hp = Math.min(G.maxHp, G.hp + h);
+  G.restDone = true; saveRun(); render();
+}
+function restUpgrade() {
+  if (G.restDone) return;
+  G.pendingSelect = { kind: 'upgrade', count: 1, cancelable: true, after: function () { G.restDone = true; render(); } };
+  UI.upgradeUid = null;
+  render();
+}
+function cancelPendingSelect() {
+  if (!G || !G.pendingSelect) return;
+  G.pendingSelect = null;
+  UI.upgradeUid = null;
+  render();
+}
+
+/* ------------------------------ 商店 ------------------------------ */
+function discountMul() {
+  let d = 1;
+  if (hasRelic('R28')) d = Math.min(d, 0.9);
+  if (hasRelic('R141')) d = Math.min(d, 0.85);
+  if (hasRelic('R133')) d = Math.min(d, 0.5);
+  return d;
+}
+function cardPrice(rar) {
+  const range = { common: [45, 55], uncommon: [68, 82], rare: [135, 160] }[rar] || [45, 55];
+  const p = Math.round(randInt(range[0], range[1]) * (0.9 + Math.random() * 0.2));
+  return Math.round(p * discountMul());
+}
+function relicPrice(r) {
+  let p;
+  if (r.tier === 'common') p = 150; else if (r.tier === 'uncommon') p = 250; else if (r.tier === 'rare') p = 300; else if (r.tier === 'shop') p = randInt(180, 250); else return 0;
+  return Math.round(p * discountMul());
+}
+function openShop() {
+  const used = G.deck.map(c => cdef(c).id);
+  const cardPool = (rar) => cardsOfRarity(rar).filter(c => !used.includes(String(c.id)) && c.rarity !== 'starter');
+  function pickCard(rar) { const p = cardPool(rar); return p.length ? rndPick(p) : null; }
+  const items = [];
+  const mk = (rar) => { const c = pickCard(rar); if (c) items.push({ kind: 'card', id: c.id, rar: rar, price: cardPrice(rar), sold: false }); };
+  mk('common'); mk('common'); mk('uncommon');
+  const w4 = weightedRarity([{ k: 'common', w: 70 }, { k: 'uncommon', w: 25 }, { k: 'rare', w: 5 }]);
+  mk(w4);
+  // 遗物
+  const relPool = DATA.relics.filter(r => ['common', 'uncommon', 'rare', 'shop'].indexOf(r.tier) >= 0 && G.relics.indexOf(r.id) < 0);
+  const relItems = [];
+  for (let i = 0; i < 2 && relPool.length; i++) {
+    const r = rndPick(relPool);
+    relPool.splice(relPool.indexOf(r), 1);
+    relItems.push({ kind: 'relic', id: r.id, price: relicPrice(r), sold: false });
+  }
+  const removePrice = Math.round((75 + 25 * (G.removed || 0)) * discountMul());
+  G.shop = { items: items, relics: relItems, removePrice: removePrice, removed: false };
+  G.mode = 'shop'; UI.screen = 'shop'; saveRun(); render();
+}
+function shopBuy(idx, isRelic) {
+  const s = G.shop; if (!s) return;
+  const it = isRelic ? s.relics[idx] : s.items[idx];
+  if (!it || it.sold || G.gold < it.price) return;
+  G.gold -= it.price; it.sold = true;
+  if (isRelic) { addRelic(it.id); }
+  else { G.deck.push({ uid: ++G.uid, id: it.id, up: false }); }
+  saveRun(); render();
+}
+function shopRemove() {
+  const s = G.shop; if (!s || s.removed || G.gold < s.removePrice) return;
+  G.pendingSelect = { kind: 'remove', count: 1, after: function () { G.gold -= s.removePrice; G.removed = (G.removed || 0) + 1; s.removed = true; saveRun(); render(); } };
+  render();
+}
+
+/* ------------------------------ 卡牌选择（升级/删除） ------------------------------ */
+function pendingSelectClick(uid) {
+  const ps = G.pendingSelect; if (!ps) return;
+  const c = G.deck.find(x => x.uid === uid); if (!c) return;
+  const d = cdef(c);
+  if (ps.kind === 'upgrade') {
+    if (c.up || d.type === 'curse') return;
+    c.up = true;
+  } else if (ps.kind === 'remove') {
+    G.deck = G.deck.filter(x => x.uid !== uid);
+  }
+  ps.count--;
+  if (ps.count <= 0) {
+    const after = ps.after;
+    G.pendingSelect = null;
+    if (after) after();
+  }
+  saveRun(); render();
+}
+
+/* ------------------------------ 渲染 ------------------------------ */
+const rootEl = () => document.getElementById('app');
+function render() {
+  const app = rootEl(); if (!app) return;
+  app.innerHTML = '';
+  if (UI.screen === 'main') renderMain(app);
+  else if (UI.screen === 'map') renderMap(app);
+  else if (UI.screen === 'battle') renderBattle(app);
+  else if (UI.screen === 'reward') renderReward(app);
+  else if (UI.screen === 'shop') renderShop(app);
+  else if (UI.screen === 'rest') renderRest(app);
+  else if (UI.screen === 'event') renderEvent(app);
+  else if (UI.screen === 'dead') renderDead(app);
+  else renderMain(app);
+  if (G && G.pendingSelect) renderSelect(app);
+  if (UI.screen === 'battle' && B && (B.over)) { /* reward handled in battleWin */ }
+}
+function renderMain(app) {
+  const box = el('div', 'mainmenu');
+  box.appendChild(el('h1', '', '棋牌爬塔'));
+  box.appendChild(el('p', 'sub', '回合制卡牌 + 9×9 棋盘走位 · 第一版'));
+  const b1 = el('button', 'bigbtn', '开始新游戏'); b1.onclick = () => newRun();
+  const b2 = el('button', 'bigbtn', '继续上次'); b2.disabled = !hasSave(); b2.onclick = () => loadRun();
+  box.appendChild(b1); box.appendChild(b2);
+  box.appendChild(el('p', 'small', '单存档自动保存 · 战斗中退出会回到该场战斗开头'));
+  app.appendChild(box);
+}
+function topbar(app, extra) {
+  const bar = el('div', 'topbar');
+  bar.innerHTML = '<span>第 ' + G.floor + ' 层 / 8</span><span>节点 ' + Math.min(G.nodeIndex + 1, 10) + ' / 10</span>' +
+    '<span class="hp">生命 ' + G.hp + ' / ' + G.maxHp + '</span><span class="gold">金币 ' + G.gold + '</span>' + (extra || '');
+  const rel = el('div', 'relics');
+  G.relics.forEach(rid => {
+    const r = RELICDB[rid]; if (!r) return;
+    const x = el('span', 'relic', esc(r.name));
+    x.title = r.effect;
+    x.onclick = (e) => { e.stopPropagation(); showList('遗物', [{ title: r.name, desc: esc(r.effect) }]); };
+    rel.appendChild(x);
+  });
+  const deckBtn = el('button', 'smallbtn', '牌组 ' + G.deck.length);
+  deckBtn.onclick = () => showList('牌组', G.deck.map(c => ({ title: cardTitle(c), desc: cardDesc(c) })));
+  bar.appendChild(rel); bar.appendChild(deckBtn);
+  return bar;
+}
+function renderMap(app) {
+  app.appendChild(topbar(app));
+  const map = el('div', 'map');
+  const boss = BOSS[G.bossId];
+  map.appendChild(el('div', 'bossinfo', '本层 Boss：<b>' + esc(boss ? boss.name : '?') + '</b> —— ' + esc(boss ? boss.debuff : '')));
+  if (G.lastFloorHeal) map.appendChild(el('p', 'bonus', '通过上一层的奖励：回复 ' + G.lastFloorHeal + ' 点生命。'));
+  const track = el('div', 'track');
+  for (let i = 0; i < 10; i++) {
+    const t = G.nodes[i];
+    const done = i < G.nodeIndex, cur = i === G.nodeIndex;
+    const n = el('div', 'node ' + t + (done ? ' done' : '') + (cur ? ' cur' : '') + (i > G.nodeIndex ? ' future' : ''));
+    n.innerHTML = '<div class="ico">' + nodeIcon(t) + '</div><div class="lbl">' + nodeLabel(t) + '</div><div class="num">' + (i + 1) + '</div>';
+    track.appendChild(n);
+  }
+  const bn = el('div', 'node boss' + (G.nodeIndex >= 10 ? ' cur' : ' future'));
+  bn.innerHTML = '<div class="ico">♛</div><div class="lbl">Boss</div><div class="num">11</div>';
+  track.appendChild(bn);
+  map.appendChild(track);
+  if (G.nodeIndex >= 10) {
+    const b = el('button', 'bigbtn', '挑战本层 Boss'); b.onclick = () => startBoss(); map.appendChild(b);
+  } else {
+    const b = el('button', 'bigbtn', '进入 ' + nodeLabel(G.nodes[G.nodeIndex]));
+    b.onclick = () => enterNodeType(G.nodes[G.nodeIndex]); map.appendChild(b);
+  }
+  app.appendChild(map);
+}
+function renderDead(app) {
+  const box = el('div', 'mainmenu');
+  box.appendChild(el('h1', '', '本局结束'));
+  box.appendChild(el('p', 'sub', '倒在了第 ' + (G ? G.floor : '?') + ' 层'));
+  const b1 = el('button', 'bigbtn', '重新开始'); b1.onclick = () => { newRun(); };
+  const b2 = el('button', 'bigbtn', '返回主菜单'); b2.onclick = () => { G = null; UI.screen = 'main'; render(); };
+  box.appendChild(b1); box.appendChild(b2);
+  app.appendChild(box);
+}
+
+/* ------------------------------ 战斗界面 ------------------------------ */
+function renderBattle(app) {
+  if (!B) { UI.screen = 'map'; render(); return; }
+  app.appendChild(topbar(app, '<span>能量 ' + B.energy + ' / 3</span><span>回合 ' + B.turn + '</span>' + (B.bossId ? '<span class="bossdebuff">' + esc(BOSS[B.bossId].debuff) + '</span>' : '')));
+  if (B.pending) {
+    const msg = el('div', 'pendingmsg', B.pending.kind === 'move' ? '请选择移动位置（点击金色格）' : (B.pending.prompt || '请选择 1 张手牌消耗'));
+    app.appendChild(msg);
+  }
+  /* 怪物信息条 */
+  const minfo = el('div', 'minfobox');
+  aliveMs().forEach(m => {
+    const it = m.curIntent;
+    minfo.appendChild(el('span', 'mi', '<b>' + esc(m.name) + '</b> ' + m.hp + '/' + m.maxHp + ' HP · 走法 ' + m.move + ' · 意图 ' + esc(it ? it.label : '?')));
+  });
+  app.appendChild(minfo);
+
+  const board = el('div', 'board');
+  const reach = (!UI.selected && !B.pending) ? playerMoveTargets() : [];
+  const pendTargets = (B.pending && B.pending.kind === 'move') ? reachable(B.p.pos, B.pending.moveType || B.p.moveType) : [];
+  const hp = UI.hoverMonster && UI.hoverMonster.hp > 0 ? reachable(UI.hoverMonster.pos, UI.hoverMonster.move) : [];
+  const selCard = UI.selected ? B.hand.find(c => c.uid === UI.selected) : null;
+  let selCells = [];
+  if (selCard && UI.hoverCell) {
+    const d = cdef(selCard);
+    const rg = parseRange(d.range);
+    if (rg.kind === 'area') { const a = cardArea(selCard, UI.hoverCell[0], UI.hoverCell[1]); selCells = a.cells.map(([r, c]) => r * 9 + c); }
+  }
+  const intentArea = [];
+  aliveMs().forEach(m => { if (m.area) m.area.forEach(([r, c]) => intentArea.push(r * 9 + c)); });
+
+  for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
+    const k = r * 9 + c;
+    const cell = el('div', 'cell');
+    const ch = unitAt(r, c);
+    if (B.burn[r][c] > 0) cell.classList.add('burn');
+    if (intentArea.includes(k)) cell.classList.add('intentarea');
+    if (reach.some(p => p[0] === r && p[1] === c)) cell.classList.add('reach');
+    if (pendTargets.some(p => p[0] === r && p[1] === c)) cell.classList.add('reach');
+    if (hp.some(p => p[0] === r && p[1] === c)) cell.classList.add('mreach');
+    if (selCells.includes(k)) cell.classList.add('selarea');
+    if (B.p.pos[0] === r && B.p.pos[1] === c) cell.classList.add('playerpos');
+    let inner = '';
+    if (B.burn[r][c] > 0) inner += '<span class="burnn">' + B.burn[r][c] + '</span>';
+    if (ch) {
+      if (ch.isPlayer) inner += '<span class="pu">棋</span>';
+      else inner += '<span class="mu">' + esc(ch.name.slice(0, 2)) + '</span><span class="mh">' + ch.hp + (ch.block > 0 ? '+' + ch.block : '') + '</span>';
+    }
+    cell.innerHTML = inner;
+    cell.onmouseenter = () => {
+      let changed = false;
+      if ((UI.selected || B.pending) && !(UI.hoverCell && UI.hoverCell[0] === r && UI.hoverCell[1] === c)) {
+        UI.hoverCell = [r, c]; changed = true;
+      }
+      const newMon = (ch && !ch.isPlayer) ? ch : null;
+      if (UI.hoverMonster !== newMon) { UI.hoverMonster = newMon; changed = true; }
+      if (changed) render();
+    };
+    cell.onmouseleave = () => { };
+    cell.onclick = () => onCellClick(r, c);
+    board.appendChild(cell);
+  }
+  app.appendChild(board);
+  /* 悬停怪物信息 */
+  if (UI.hoverMonster && UI.hoverMonster.hp > 0) {
+    const m = UI.hoverMonster;
+    const d = el('div', 'hoverinfo',
+      '<b>' + esc(m.name) + '</b>（' + m.move + '） HP ' + m.hp + '/' + m.maxHp + ' 护甲 ' + m.block +
+      '<br>力量 ' + m.str + ' · 易伤 ' + m.vuln + ' · 虚弱 ' + m.weak +
+      '<br>意图：' + esc(m.curIntent ? m.curIntent.label : '?') +
+      '<br>可达格（金色）：' + reachable(m.pos, m.move).map(p => '(' + (p[1] + 1) + ',' + (p[0] + 1) + ')').join(' '));
+    app.appendChild(d);
+  }
+  /* 手牌（杀戮尖塔式：超过 5 张自动叠压成一排，悬停抬起） */
+  const handBox = el('div', 'hand');
+  const nHand = B.hand.length;
+  let hOverlap = 0;
+  if (nHand > 5) {
+    const need = nHand * 150 + (nHand - 1) * 6, maxW = 1120;
+    if (need > maxW) hOverlap = Math.ceil((need - maxW) / (nHand - 1));
+  }
+  B.hand.forEach((c, i) => {
+    const card = el('div', 'card ' + cdef(c).type + (UI.selected === c.uid ? ' sel' : '') + (canPlayCard(c) ? '' : ' nope'));
+    card.innerHTML = '<div class="ctitle">' + esc(cardTitle(c)) + '</div><div class="cbody">' + cardDesc(c) + '</div>';
+    if (nHand > 5) {
+      if (i > 0) card.style.marginLeft = (-hOverlap) + 'px';
+      const ang = (i - (nHand - 1) / 2) * 1.5;
+      card.dataset.ang = ang.toFixed(2);
+      card.style.transform = 'rotate(' + ang.toFixed(2) + 'deg)';
+      card.style.zIndex = 1 + i;
+      card.title = cardTitle(c);
+    }
+    card.onclick = (e) => { e.stopPropagation(); onHandClick(c); };
+    handBox.appendChild(card);
+  });
+  app.appendChild(handBox);
+  /* 底部：能量/结束回合/牌堆 */
+  const bar = el('div', 'bottombar');
+  const pile = (label, arr) => { const b = el('button', 'smallbtn', label + ' ' + arr.length); b.onclick = () => showList(label, arr.map(c => ({ title: cardTitle(c), desc: cardDesc(c) }))); return b; };
+  bar.appendChild(pile('抽牌堆', B.draw)); bar.appendChild(pile('弃牌堆', B.discard)); bar.appendChild(pile('消耗', B.exhaust));
+  const endb = el('button', 'bigbtn endturn', '结束回合'); endb.disabled = !!B.pending; endb.onclick = () => { UI.selected = null; endTurn(); if (B && B.over) { UI.screen = 'reward'; } render(); };
+  bar.appendChild(endb);
+  if (UI.selected) { const cb = el('button', 'smallbtn', '取消选择'); cb.onclick = () => { UI.selected = null; render(); }; bar.appendChild(cb); }
+  app.appendChild(bar);
+  if (B.floats.length) {
+    const f = el('div', 'floats', B.floats.slice(-12).map(x => '<span class="fl ' + x.cls + '">' + esc(x.text) + '</span>').join(' '));
+    app.appendChild(f);
+    B.floats = [];
+  }
+}
+function onHandClick(c) {
+  if (!B || B.pending) {
+    if (B && B.pending && B.pending.kind === 'exhaustFromHand') { resolvePendingHand(c.uid); render(); }
+    return;
+  }
+  if (UI.selected === c.uid) { UI.selected = null; render(); return; }
+  const d = cdef(c);
+  if (d.type === 'curse' || !canPlayCard(c)) { return; }
+  if (parseRange(d.range).kind === 'self') {
+    playCard(c.uid, 0, 0);
+    afterAction();
+    return;
+  }
+  UI.selected = c.uid; UI.hoverCell = null; render();
+}
+function onCellClick(r, c) {
+  if (!B) return;
+  if (B.pending) {
+    if (B.pending.kind === 'move') { if (resolvePendingMove(r, c)) { afterAction(); } return; }
+    return;
+  }
+  if (UI.selected) {
+    const c2 = B.hand.find(x => x.uid === UI.selected);
+    if (!c2) { UI.selected = null; render(); return; }
+    const ok = playCard(UI.selected, r, c);
+    if (ok) { UI.selected = null; afterAction(); }
+    else { render(); }
+    return;
+  }
+  // 纯移动
+  if (movePlayerTo(r, c)) { afterAction(); }
+  else render();
+}
+function afterAction() {
+  if (!B) { render(); return; }
+  if (B.over) { UI.screen = 'reward'; }
+  if (G.mode === 'dead' || B.dead) { UI.screen = 'dead'; }
+  render();
+}
+
+/* ------------------------------ 奖励界面 ------------------------------ */
+function renderReward(app) {
+  const rw = G.reward; if (!rw) { UI.screen = 'map'; render(); return; }
+  app.appendChild(topbar(app));
+  const box = el('div', 'rewardbox');
+  box.appendChild(el('h2', '', '战斗胜利'));
+  box.appendChild(el('p', '', '获得 ' + rw.gold + ' 金币。'));
+  if (rw.eventBonus && rw.eventBonus.length) {
+    const lines = [];
+    rw.eventBonus.forEach(t => { lines.push.apply(lines, applyOutcome(t, { noDeath: true })); });
+    rw.eventBonus = [];
+    box.appendChild(el('p', 'bonus', '事件奖励：' + esc(lines.join(' '))));
+  }
+  if (rw.relics && rw.relics.length) box.appendChild(el('p', 'bonus', '获得遗物：' + rw.relics.map(rid => '<b>' + esc(relicName(rid)) + '</b>（' + esc(RELICDB[rid].effect) + '）').join('；')));
+  if (rw.cardChoices && rw.cardChoices.length && !rw.cardsTaken) {
+    box.appendChild(el('h3', '', '选择一张卡牌（可跳过）'));
+    const row = el('div', 'choices');
+    rw.cardChoices.forEach(id => {
+      const d = CARDDB[id];
+      const c = el('div', 'card ' + d.type);
+      c.innerHTML = '<div class="ctitle">' + esc(d.name + ' · ' + TYPE_NAME[d.type] + ' · ' + d.cost + '费') + '</div><div class="cbody">' + esc(d.effect) + '</div>';
+      c.onclick = () => { G.deck.push({ uid: ++G.uid, id: d.id, up: false }); rw.cardsTaken = true; saveRun(); render(); };
+      row.appendChild(c);
+    });
+    box.appendChild(row);
+    const skip = el('button', 'smallbtn', '跳过卡牌'); skip.onclick = () => { rw.cardsTaken = true; saveRun(); render(); }; box.appendChild(skip);
+  } else if (rw.cardChoices && rw.cardChoices.length) {
+    box.appendChild(el('p', 'small', '卡牌奖励已领取。'));
+  }
+  if (rw.bossRelics && rw.bossRelics.length && !rw.bossRelicTaken) {
+    box.appendChild(el('h3', '', '选择一件 Boss 遗物（可跳过）'));
+    const row = el('div', 'choices');
+    rw.bossRelics.forEach(rid => {
+      const d = RELICDB[rid];
+      const c = el('div', 'card reliccard');
+      c.innerHTML = '<div class="ctitle">' + esc(d.name) + '</div><div class="cbody">' + esc(d.effect) + '</div>';
+      c.onclick = () => { addRelic(rid); rw.bossRelicTaken = true; saveRun(); render(); };
+      row.appendChild(c);
+    });
+    box.appendChild(row);
+    const skip = el('button', 'smallbtn', '跳过 Boss 遗物'); skip.onclick = () => { rw.bossRelicTaken = true; saveRun(); render(); }; box.appendChild(skip);
+  }
+  let done = true;
+  if (rw.cardChoices && rw.cardChoices.length && !rw.cardsTaken) done = false;
+  if (rw.bossRelics && rw.bossRelics.length && !rw.bossRelicTaken) done = false;
+  const cont = el('button', 'bigbtn', done ? '继续' : '先选完 / 跳过奖励');
+  cont.disabled = !done;
+  cont.onclick = () => {
+    const wasBoss = rw.kind === 'boss';
+    G.reward = null;
+    if (wasBoss) {
+      if (G.floor >= 8) { G.mode = 'win'; UI.screen = 'win'; saveRun(); renderWin(); return; }
+      G.floor++; G.bossId = G.bosses[G.floor - 1]; G.nodes = genNodes(G.floor); G.nodeIndex = 0;
+      const healAmt = Math.floor(G.maxHp * 0.2);
+      G.hp = Math.min(G.maxHp, G.hp + healAmt);
+      G.lastFloorHeal = healAmt;
+      G.mode = 'map'; saveRun(); UI.screen = 'map'; render();
+    } else { afterNodeDone(); }
+  };
+  box.appendChild(cont);
+  app.appendChild(box);
+}
+function renderWin() {
+  const app = rootEl(); app.innerHTML = '';
+  const box = el('div', 'mainmenu');
+  box.appendChild(el('h1', '', '通关！'));
+  box.appendChild(el('p', 'sub', '你爬上了第 8 层并击败了终焉之王。'));
+  const b = el('button', 'bigbtn', '再来一局'); b.onclick = () => { newRun(); };
+  box.appendChild(b);
+  app.appendChild(box);
+}
+
+/* ------------------------------ 商店界面 ------------------------------ */
+function renderShop(app) {
+  const s = G.shop; if (!s) { UI.screen = 'map'; render(); return; }
+  app.appendChild(topbar(app));
+  const box = el('div', 'shopbox');
+  box.appendChild(el('h2', '', '商店（退出后关闭）'));
+  box.appendChild(el('p', 'small', '折扣：' + (discountMul() < 1 ? Math.round((1 - discountMul()) * 100) + '%' : '无')));
+  const row = el('div', 'shoprow');
+  s.items.forEach((it, idx) => {
+    const d = CARDDB[it.id];
+    const c = el('div', 'card ' + d.type + (it.sold ? ' sold' : '') + (G.gold < it.price ? ' nope' : ''));
+    c.innerHTML = '<div class="ctitle">' + esc(d.name + ' · ' + TYPE_NAME[d.type] + ' · ' + d.cost + '费') + '</div><div class="cbody">' + esc(d.effect) + '<br><b>' + it.price + ' 金币</b></div>';
+    c.onclick = () => shopBuy(idx, false);
+    row.appendChild(c);
+  });
+  box.appendChild(row);
+  const rrow = el('div', 'shoprow');
+  s.relics.forEach((it, idx) => {
+    const d = RELICDB[it.id];
+    const c = el('div', 'card reliccard' + (it.sold ? ' sold' : '') + (G.gold < it.price ? ' nope' : ''));
+    c.innerHTML = '<div class="ctitle">' + esc(d.name) + '</div><div class="cbody">' + esc(d.effect) + '<br><b>' + it.price + ' 金币</b></div>';
+    c.onclick = () => shopBuy(idx, true);
+    rrow.appendChild(c);
+  });
+  if (s.relics.length) box.appendChild(rrow);
+  const rb = el('button', 'smallbtn', '删牌服务：' + s.removePrice + ' 金币' + (s.removed ? '（已用）' : ''));
+  rb.disabled = s.removed || G.gold < s.removePrice || !!G.pendingSelect;
+  rb.onclick = () => shopRemove();
+  box.appendChild(rb);
+  const lv = el('button', 'bigbtn', '离开商店'); lv.disabled = !!G.pendingSelect;
+  lv.onclick = () => { G.shop = null; afterNodeDone(); };
+  box.appendChild(lv);
+  app.appendChild(box);
+}
+
+/* ------------------------------ 火堆界面 ------------------------------ */
+function renderRest(app) {
+  app.appendChild(topbar(app));
+  const box = el('div', 'restbox');
+  box.appendChild(el('h2', '', '火堆'));
+  if (G.restDone) {
+    box.appendChild(el('p', '', '这里的事做完了。'));
+    const b = el('button', 'bigbtn', '离开火堆'); b.onclick = () => { G.restDone = false; afterNodeDone(); };
+    box.appendChild(b);
+  } else {
+    const h = Math.floor(G.maxHp * 0.3);
+    const b1 = el('button', 'bigbtn', '休息（回复 ' + h + ' 生命）'); b1.onclick = () => restHeal();
+    const b2 = el('button', 'bigbtn', '锻造（升级 1 张牌）'); b2.onclick = () => restUpgrade();
+    box.appendChild(b1); box.appendChild(b2);
+    const lv = el('button', 'smallbtn', '什么都不做'); lv.onclick = () => { G.restDone = true; render(); };
+    box.appendChild(lv);
+  }
+  app.appendChild(box);
+}
+
+/* ------------------------------ 事件界面 ------------------------------ */
+function renderEvent(app) {
+  const ev = G.event; if (!ev) { UI.screen = 'map'; render(); return; }
+  app.appendChild(topbar(app));
+  const box = el('div', 'eventbox');
+  box.appendChild(el('h2', '', esc(ev.name)));
+  box.appendChild(el('p', 'cond', '前提：' + esc(ev.cond)));
+  box.appendChild(el('p', 'etext', esc(ev.text)));
+  if (G.eventResult) {
+    box.appendChild(el('div', 'result', esc(G.eventResult.label) + '<br>→ ' + esc(G.eventResult.lines.join(' '))));
+    if (G.pendingSelect) { /* 选择卡牌由 renderSelect 覆盖 */ }
+    else {
+      const b = el('button', 'bigbtn', '继续');
+      b.onclick = () => { G.event = null; G.eventResult = null; afterNodeDone(); };
+      box.appendChild(b);
+    }
+  } else {
+    ev.choices.forEach((ch, idx) => {
+      const b = el('button', 'choicebtn', esc(ch));
+      b.disabled = !!G.pendingSelect;
+      b.onclick = () => eventChoose(idx);
+      box.appendChild(b);
+    });
+  }
+  app.appendChild(box);
+}
+
+/* ------------------------------ 卡牌选择弹层 ------------------------------ */
+function renderSelect(app) {
+  const ps = G.pendingSelect;
+  const ov = el('div', 'overlay');
+  const box = el('div', 'selectbox');
+  if (ps.kind === 'upgrade' && UI.upgradeUid) {
+    const c = G.deck.find(x => x.uid === UI.upgradeUid);
+    if (c && !c.up) {
+      const upc = { uid: c.uid, id: c.id, up: true };
+      box.appendChild(el('h3', '', '升级对比（左：现在 · 右：升级后）'));
+      const row = el('div', 'compare');
+      const left = el('div', 'card ' + cdef(c).type);
+      left.innerHTML = '<div class="ctitle">' + esc(cardTitle(c)) + '</div><div class="cbody">' + cardDesc(c) + '</div>';
+      const right = el('div', 'card upcard ' + cdef(c).type);
+      right.innerHTML = '<div class="ctitle">' + esc(cardTitle(upc)) + '</div><div class="cbody">' + cardDesc(upc) + '</div>';
+      row.appendChild(left); row.appendChild(el('div', 'arrow', '→')); row.appendChild(right);
+      box.appendChild(row);
+      const ok = el('button', 'bigbtn', '确认升级'); ok.onclick = () => { UI.upgradeUid = null; pendingSelectClick(c.uid); };
+      const back = el('button', 'smallbtn', '换一张'); back.onclick = () => { UI.upgradeUid = null; render(); };
+      const cancel = el('button', 'smallbtn', '取消（不升级）'); cancel.onclick = () => cancelPendingSelect();
+      box.appendChild(ok); box.appendChild(back); box.appendChild(cancel);
+      ov.appendChild(box); app.appendChild(ov); return;
+    }
+    UI.upgradeUid = null;
+  }
+  box.appendChild(el('h3', '', ps.kind === 'upgrade' ? '选择要升级的牌（' + ps.count + '）' : '选择要删除的牌（' + ps.count + '）'));
+  const list = el('div', 'choices');
+  G.deck.forEach(c => {
+    const d = cdef(c);
+    if (ps.kind === 'upgrade' && (c.up || d.type === 'curse')) return;
+    const cc = el('div', 'card ' + d.type);
+    cc.innerHTML = '<div class="ctitle">' + esc(cardTitle(c)) + '</div><div class="cbody">' + cardDesc(c) + '</div>';
+    cc.onclick = () => { if (ps.kind === 'upgrade') { UI.upgradeUid = c.uid; render(); } else pendingSelectClick(c.uid); };
+    list.appendChild(cc);
+  });
+  box.appendChild(list);
+  if (ps.cancelable) {
+    const cancel = el('button', 'smallbtn', '取消（离开）'); cancel.onclick = () => cancelPendingSelect();
+    box.appendChild(cancel);
+  }
+  ov.appendChild(box);
+  app.appendChild(ov);
+}
+/* 列表弹窗（牌堆查看） */
+function showList(title, items) {
+  const old = document.getElementById('listoverlay'); if (old) old.remove();
+  const ov = el('div', 'overlay'); ov.id = 'listoverlay';
+  const box = el('div', 'selectbox');
+  box.appendChild(el('h3', '', esc(title) + '（' + items.length + '）'));
+  const list = el('div', 'choices');
+  items.forEach(x => { const c = el('div', 'card'); c.innerHTML = '<div class="ctitle">' + esc(x.title) + '</div><div class="cbody">' + x.desc + '</div>'; list.appendChild(c); });
+  box.appendChild(list);
+  const b = el('button', 'smallbtn', '关闭'); b.onclick = () => ov.remove(); box.appendChild(b);
+  ov.onclick = (e) => { if (e.target === ov) ov.remove(); };
+  ov.appendChild(box);
+  rootEl().appendChild(ov);
+}
+
+/* ------------------------------ 启动 ------------------------------ */
+window.onload = function () {
+  UI.screen = 'main'; render();
+};
+</script>
+</body>
+</html>
