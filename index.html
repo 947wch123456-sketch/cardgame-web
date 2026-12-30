@@ -100,6 +100,71 @@ br{line-height:1.7}
 .compare .card{width:220px;font-size:13px}
 .compare .upcard{border-color:#7fd6a0;box-shadow:0 0 12px rgba(127,214,160,.25)}
 .compare .arrow{font-size:28px;color:var(--dim)}
+
+/* ---------- 触屏：去掉粘住的悬停效果 ---------- */
+.cell,.card,.bigbtn,.smallbtn,.choicebtn,.node,.relic{touch-action:manipulation;-webkit-tap-highlight-color:rgba(0,0,0,0)}
+@media (hover:none){
+  .hand .card:hover{transform:none!important;box-shadow:none}
+  .cell:hover{border-color:#202834}
+  .card:hover{border-color:#3a465a}
+  .bigbtn:hover:not(:disabled){background:#243044;border-color:#3a4c66}
+  .smallbtn:hover:not(:disabled){border-color:var(--line)}
+  .choicebtn:hover:not(:disabled){border-color:#36465e}
+}
+
+/* ---------- 手机竖屏 ---------- */
+@media (max-width:640px){
+  html,body{font-size:13px;-webkit-text-size-adjust:100%}
+  #app{max-width:100%;padding:6px 8px 20px;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+  h1{font-size:30px;margin:34px 0 4px;letter-spacing:4px}
+  h2{font-size:18px;margin:8px 0}
+  h3{font-size:14px;margin:10px 0 4px}
+  .sub{margin-bottom:18px;font-size:12px}
+  .bigbtn{display:block;min-width:0;width:100%;max-width:340px;margin:6px auto;padding:12px 16px;font-size:15px}
+  .smallbtn{padding:6px 10px;font-size:12px;margin:3px}
+  .topbar{gap:6px;padding:6px 8px;font-size:12px;margin-bottom:6px}
+  .topbar .relics{flex:1 1 100%;gap:3px}
+  .relic{font-size:10px;padding:2px 6px}
+  .track{gap:4px;margin:10px 0}
+  .node{width:62px;padding:5px 2px}
+  .node .ico{font-size:16px}
+  .node .lbl{font-size:10px}
+  .node .num{font-size:9px}
+  .bossinfo{font-size:12px;margin:6px 0}
+  .board{max-width:100%;gap:1px;padding:2px;margin:4px auto}
+  .cell{border-radius:3px;font-size:10px}
+  .pu{font-size:14px}
+  .mu{font-size:8px;top:1px;left:1px}
+  .mh{font-size:8px;bottom:0;right:1px}
+  .burnn{font-size:8px;top:0;right:1px;line-height:1}
+  .minfobox{gap:4px;margin:2px 0}
+  .mi{font-size:10px;padding:3px 6px;border-radius:5px}
+  .hoverinfo{font-size:11px;padding:4px 8px;line-height:1.6}
+  .pendingmsg{font-size:12px}
+  .hand{flex-wrap:wrap;gap:5px;min-height:0;padding-top:2px;margin:6px 0;overflow:visible}
+  .hand .card{flex:0 0 calc(50% - 2.5px);width:auto;transform:none!important;margin-left:0!important;padding:5px 6px;border-radius:6px}
+  .card .ctitle{font-size:11px;margin-bottom:2px}
+  .card .cbody{font-size:10px;line-height:1.45}
+  .card{width:150px;padding:5px 6px}
+  .choices{gap:6px}
+  .choices .card{flex:0 0 calc(50% - 3px);width:auto}
+  .shoprow{gap:6px}
+  .shoprow .card{flex:0 0 calc(50% - 3px);width:auto}
+  .rewardbox,.shopbox,.restbox,.eventbox,.selectbox{padding:10px;margin:6px 0;border-radius:8px}
+  .eventbox h2{font-size:18px}
+  .etext{font-size:12px;padding:8px 10px;line-height:1.7}
+  .choicebtn{font-size:12px;padding:9px 10px;margin:6px 0}
+  .result{font-size:12px;padding:8px 10px;line-height:1.6}
+  .overlay{padding:8px 6px;align-items:flex-start}
+  .selectbox{max-width:100%}
+  .compare{flex-direction:column;gap:8px;margin:8px 0}
+  .compare .card{width:100%;max-width:280px;font-size:12px}
+  .compare .arrow{transform:rotate(90deg);font-size:20px;margin:-4px 0}
+  .bottombar{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}
+  .bottombar .bigbtn{width:auto;min-width:130px;margin:0;padding:10px 18px}
+  .bottombar .smallbtn{font-size:11px;margin:0}
+  .floats{font-size:10px}
+}
 </style>
 </head>
 <body>
@@ -5090,6 +5155,12 @@ function flushFloats() { if (B && B.floats.length > 400) B.floats = B.floats.sli
 var G = null, B = null;
 var UI = { selected: null, hoverCell: null, hoverMonster: null, msg: null, screen: 'main' };
 const SAVE_KEY = 'qipai_pata_v1';
+/* 触屏标记：触屏上跳过悬停才有的整页重绘（否则 tap 时的 mouseenter 会重建 DOM，把 click 吞掉） */
+var IS_TOUCH = (typeof matchMedia === 'function') && matchMedia('(hover: none)').matches;
+if (typeof window !== 'undefined' && window.addEventListener) {
+  window.addEventListener('touchstart', function () { IS_TOUCH = true; }, { passive: true, capture: true });
+  window.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse') IS_TOUCH = false; }, { passive: true });
+}
 
 /* ------------------------------ 工具 ------------------------------ */
 function $(id) { return document.getElementById(id); }
@@ -5621,7 +5692,12 @@ function renderBattle(app) {
   const minfo = el('div', 'minfobox');
   aliveMs().forEach(m => {
     const it = m.curIntent;
-    minfo.appendChild(el('span', 'mi', '<b>' + esc(m.name) + '</b> ' + m.hp + '/' + m.maxHp + ' HP · 走法 ' + m.move + ' · 意图 ' + esc(it ? it.label : '?')));
+    const mi = el('span', 'mi', '<b>' + esc(m.name) + '</b> ' + m.hp + '/' + m.maxHp + ' HP · 走法 ' + m.move + ' · 意图 ' + esc(it ? it.label : '?'));
+    mi.onclick = (e) => {
+      e.stopPropagation();
+      showList('怪物详情', [{ title: m.name + '（' + m.move + '）', desc: '<b>HP</b> ' + m.hp + '/' + m.maxHp + ' · <b>护甲</b> ' + m.block + '<br>力量 ' + m.str + ' · 易伤 ' + m.vuln + ' · 虚弱 ' + m.weak + '<br>意图：' + esc(it ? it.label : '?') + '<br>可达格（金色）：' + reachable(m.pos, m.move).map(p => '(' + (p[1] + 1) + ',' + (p[0] + 1) + ')').join(' ') }]);
+    };
+    minfo.appendChild(mi);
   });
   app.appendChild(minfo);
 
@@ -5658,6 +5734,7 @@ function renderBattle(app) {
     }
     cell.innerHTML = inner;
     cell.onmouseenter = () => {
+      if (IS_TOUCH) return;
       let changed = false;
       if ((UI.selected || B.pending) && !(UI.hoverCell && UI.hoverCell[0] === r && UI.hoverCell[1] === c)) {
         UI.hoverCell = [r, c]; changed = true;
